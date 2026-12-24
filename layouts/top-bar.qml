@@ -264,8 +264,8 @@ TopBarServices {
                     span.shift = next - span.start
                     next = span.end + span.shift + slot.spacing
                 }
-            } else if (custom) {
-                // Anchor a custom run to the right edge or balance it around the center.
+            } else if (slot === classicBar.rightSlot || custom) {
+                // Keep the right edge fixed even when default audio links trim a pill.
                 const total = result.reduce((sum, span) => sum + span.trim, 0)
                 let shift = slot === classicBar.rightSlot ? 2 * total : total
                 for (const span of result) {

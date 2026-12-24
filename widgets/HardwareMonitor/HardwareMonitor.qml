@@ -356,12 +356,12 @@ Item {
                 readonly property bool compact: showText
                     && modelData === "network" && hardware.preferences.networkMode === "compact"
                 readonly property var groups: hardware.indicatorLayout.groups
-                readonly property bool classicChip: !hardware.pills && modelData === "network"
+                readonly property bool isolatedClassicNetwork: !hardware.pills && modelData === "network"
                     && hardware.shownIndicators.every(key => key === "network" || groups[key] !== groups.network)
                     && hardware.shownIndicators.length > 1
-                readonly property int before: classicChip ? 6 : hardware.pills && index > 0
+                readonly property int before: isolatedClassicNetwork ? 6 : hardware.pills && index > 0
                     && groups[hardware.shownIndicators[index - 1]] !== groups[modelData] ? barStats.spacing : 0
-                readonly property int after: classicChip ? 6 : 0
+                readonly property int after: isolatedClassicNetwork ? 6 : 0
                 readonly property string value: hardware.indicatorValue(modelData)
                 readonly property bool disk: modelData === "disk"
                 readonly property color ink: disk ? hardware.diskInk : hardware.theme.colors.accent
@@ -382,15 +382,6 @@ Item {
 
                 function open(keyboard: bool) {
                     hardware.openSection(disk ? "disks" : modelData, keyboard)
-                }
-
-                Rectangle {
-                    visible: stat.classicChip
-                    anchors.centerIn: parent
-                    width: stat.width
-                    height: 26
-                    radius: 13
-                    color: Qt.alpha(hardware.theme.colors.accent, 0.16)
                 }
 
                 Row {

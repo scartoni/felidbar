@@ -103,17 +103,14 @@ ToolTip {
         } else {
             py = origin.y + bar.height + gap
         }
-        const tx = Math.round(px - origin.x)
-        const ty = Math.round(Math.max(top, Math.min(py, bottom - h)) - origin.y)
+        // Place at the new anchor before opening or animating the content.
+        x = Math.round(px - origin.x)
+        y = Math.round(Math.max(top, Math.min(py, bottom - h)) - origin.y)
         if (animate) {
-            slideX.to = tx
-            slideY.to = ty
             resizeW.to = w
             resizeH.to = h
             motion.restart()
         } else {
-            x = tx
-            y = ty
             width = w
             height = h
         }
@@ -129,8 +126,6 @@ ToolTip {
     }
     ParallelAnimation {
         id: motion
-        Glide { id: slideX; target: tip; property: "x" }
-        Glide { id: slideY; target: tip; property: "y" }
         Glide { id: resizeW; target: tip; property: "width" }
         Glide { id: resizeH; target: tip; property: "height" }
         Glide { target: body; property: "opacity"; from: 0; to: 1; easing.type: Easing.InOutQuad }

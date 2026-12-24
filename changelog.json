@@ -3,6 +3,7 @@
     "version": 2,
     "date": "2026-12-23",
     "changes": [
+      "Position tooltips directly at each widget and release graphics when Komorebi menu hints close. Remove the permanent network highlight in Classic and keep 4 px gaps between separate pills around the system tray.",
       "Skip unnecessary Control Center quick tile checks during rapid navigation and closing. Keep periodic updates and immediate feedback after actions.",
       "Install widgets through YASB Addons and add their IDs in config.yaml. Organize previews and reorders configured widgets and can remove missing references without uninstalling addons.",
       "Use native icon fonts for external widgets inheriting Settings and keep Felidbar's own Material icons.",

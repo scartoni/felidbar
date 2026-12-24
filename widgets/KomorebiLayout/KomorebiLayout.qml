@@ -296,6 +296,7 @@ Item {
         required property Button target
         parent: target
         popupType: Popup.Window
+        readonly property PopupGraphics graphics: PopupGraphics { popup: hint }
         x: Math.round((target.width - width) / 2)
         y: -height - 6
         topInset: 0
