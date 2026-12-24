@@ -77,13 +77,13 @@ Ao aplicar margens, ordem ou visibilidade dos widgets, telas ou opções de atua
 
 ### Widgets externos
 
-Instale os widgets pelo **YASB Addons**. Abra **Configurações → Widgets → Organizar** ou use o botão de atualizar nessa tela. Uma consulta local via PowerShell lista os widgets instalados, sem monitoramento contínuo, acesso ao catálogo ou instalação. Selecione um ID para ver a prévia no centro, mova-o e aplique. IDs desativados permanecem nas próprias linhas. Remover uma entrada ausente altera apenas a lista da barra, sem apagar arquivos ou dados.
+Instale o widget pelo **YASB Addons** e inclua o ID exato uma única vez em `left`, `center` ou `right`, dentro de `bars.primary-bar.widgets` no `config.yaml`. Por exemplo, adicione `- amnweb.agenda` junto às entradas existentes. Salve e recarregue o YASB se necessário. **Configurações → Widgets → Organizar** gerencia apenas os IDs já declarados no YAML. Use essa tela para conferir a prévia, reordenar ou desativar widgets. Remover uma entrada ausente altera apenas a lista da barra, sem apagar arquivos ou dados.
 
 As prévias usam os nomes reais dos arquivos QML. Widgets externos que herdam o tema por `Settings` usam as fontes de ícones nativas do YASB. Os widgets da Felidbar, inclusive `local.clipboardhistory`, mantêm Material Symbols Rounded.
 
 ### Recuperar o layout após uma atualização
 
-A substituição da configuração pode arquivar as pastas dos widgets externos. **Reinstale os widgets desejados e reinicie o YASB antes de confirmar Restaurar**. No layout de fábrica intacto, a recuperação confere os IDs salvos individualmente, sem varrer pastas. Só inclui addons instalados com arquivos correspondentes e manifesto válido, quando presente. A restauração preserva grupo, ordem e estado de ativação. Addons ausentes não são instalados nem inseridos no YAML. Se já confirmou sem eles, adicione-os depois em Organizar.
+A substituição da configuração pode arquivar as pastas dos widgets externos. **Reinstale os widgets desejados e reinicie o YASB antes de confirmar Restaurar**. No layout de fábrica intacto, a recuperação confere os IDs salvos individualmente. Só inclui addons instalados com arquivos correspondentes e manifesto válido, quando presente. A restauração preserva grupo, ordem e estado de ativação. Addons ausentes não são instalados nem inseridos no YAML. Se já confirmou sem eles, reinstale-os e inclua os IDs no `config.yaml`.
 
 Faça backup do YAML ativo e da pasta de dados. A inicialização não regrava o YAML; abra Configurações e escolha **Restaurar** ou **Manter atual** quando houver recuperação disponível. Fechar Configurações adia a decisão. Um perfil salvo só é combinado com o YAML de fábrica intacto. Layouts antigos reconhecidos podem ser convertidos para o topo preservando ordem e visibilidade; revise barras personalizadas, IDs repetidos e listas de telas. Alterações externas são verificadas antes de gravar.
 
