@@ -3,6 +3,7 @@
     "version": 2,
     "date": "2026-12-23",
     "changes": [
+      "Skip unnecessary Control Center quick tile checks during rapid navigation and closing. Keep periodic updates and immediate feedback after actions.",
       "Install widgets through YASB Addons and add their IDs in config.yaml. Organize previews and reorders configured widgets and can remove missing references without uninstalling addons.",
       "Use native icon fonts for external widgets inheriting Settings and keep Felidbar's own Material icons.",
       "Offer to restore installed external widget IDs, positions and visibility after a configuration update. Never install missing widgets automatically.",

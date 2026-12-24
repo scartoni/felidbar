@@ -1250,7 +1250,7 @@ Item {
         id: quickTiles
         baseCommand: center.quickTileCommand
         readArguments: {
-            if (!popup.visible)
+            if (!popup.visible || popup.closing)
                 return []
             if (popup.page === "network")
                 return ["Connectivity", "-Features", "hotspot,vpn"]

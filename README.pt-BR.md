@@ -17,7 +17,7 @@ A Felidbar leva o Material 3 Expressive ao [YASB 3](https://github.com/amnweb/ya
 ## Recursos
 
 - **Aparência:** Clássico ou Pílulas, barra de largura completa ou flutuante, cores adaptáveis e widgets configuráveis.
-- **Central de Controle:** atalhos rápidos, rede, Bluetooth, monitores, áudio e mídia; periféricos Logitech opcionais.
+- **Central de Controle:** atalhos rápidos, rede, Bluetooth, monitores, áudio e mídia; periféricos Logitech opcionais. Os atalhos evitam consultas desnecessárias durante a navegação rápida e continuam atualizando os estados enquanto a página está aberta.
 - **Dia a dia:** clima, calendário, iCal, alarmes, temporizadores, notas, tarefas, área de transferência, Iniciador rápido e wallpapers.
 - **Sistema:** notificações, bandeja, monitor de hardware e rede, atualizações e controles opcionais do Komorebi/WHKD.
 

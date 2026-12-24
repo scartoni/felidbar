@@ -17,7 +17,7 @@ Felidbar brings Material 3 Expressive to [YASB 3](https://github.com/amnweb/yasb
 ## Features
 
 - **Appearance:** Classic or Pills, full-width or floating, with adaptive colors and customizable widgets.
-- **Control Center:** quick controls, network, Bluetooth, monitors, audio and media; optional Logitech devices.
+- **Control Center:** quick controls, network, Bluetooth, monitors, audio and media; optional Logitech devices. Quick tiles skip unnecessary checks during rapid navigation and keep updating while their page is open.
 - **Everyday tools:** weather, calendar, iCal, alarms, timers, notes, tasks, clipboard, Quick Launch and wallpapers.
 - **System:** notifications, tray, hardware and network monitoring, update checks and optional Komorebi/WHKD controls.
 

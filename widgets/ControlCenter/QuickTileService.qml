@@ -16,6 +16,11 @@ Process {
         interval: 7000
         onTriggered: service.read(true)
     }
+    // Coalesce short page transitions, never user actions or periodic refreshes.
+    readonly property Timer navigation: Timer {
+        interval: 150
+        onTriggered: service.read()
+    }
     property string actingOn: ""
     property string feedbackSource: ""
     property string feedbackTarget: ""
@@ -39,6 +44,7 @@ Process {
         } else if (!force && fresh(args[0])) {
             return
         }
+        navigation.stop()
         refresh.stop()
         readingGroup = readKey
         argumentsForJob = args
@@ -48,11 +54,14 @@ Process {
     function act(feature: string, action: string, id: string) {
         if (running)
             return
+        navigation.stop()
         refresh.stop()
         readAt = ({})
         feedback = null
         feedbackSource = feature
         feedbackTarget = id
+        // Actions return the updated state for their own page.
+        readingGroup = readKey
         actingOn = feature
         argumentsForJob = action ? [feature, "-Action", action] : [feature]
         if (id)
@@ -100,15 +109,18 @@ Process {
         }
         if (readKey)
             refresh.restart()
-        if (readKey !== readingGroup || (!result && actionFinished))
+        if (readKey && !navigation.running && (readKey !== readingGroup || (!result && actionFinished)))
             Qt.callLater(read)
     }
 
     onReadKeyChanged: {
-        refresh.stop()
-        if (readKey && !running) {
-            refresh.start()
-            read()
+        if (!readKey) {
+            navigation.stop()
+            refresh.stop()
+        } else {
+            if (!running && !refresh.running)
+                refresh.start()
+            navigation.restart()
         }
     }
     command: [...baseCommand, ...argumentsForJob]
