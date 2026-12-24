@@ -85,7 +85,9 @@ Faça backup do YAML ativo e da pasta de dados. A inicialização não regrava o
 
 ## Assinaturas de calendários
 
-Abra o relógio → **Agendas** e adicione uma assinatura iCal somente leitura (endereço privado iCal do Google Agenda, link ICS publicado do Outlook ou link compatível do iCloud). As agendas sincronizam a cada 15 minutos ou quando você usa o botão de atualizar ao lado de **Agendas**. Há suporte a eventos recorrentes e links de reunião; os lembretes locais são separados. Eventos em cache são mantidos se a atualização falhar. Recorrências e fusos complexos podem divergir do provedor.
+Abra o relógio → **Agendas** e adicione uma assinatura iCal somente leitura (endereço privado iCal do Google Agenda, link ICS publicado do Outlook ou link compatível do iCloud). As agendas visíveis sincronizam na inicialização e a cada 15 minutos, mesmo com o painel fechado. Para sincronizar agora, use o botão de atualizar ao lado de **Agendas**. Ele fica desativado durante a sincronização e oculto quando não há agendas visíveis.
+
+Há suporte a eventos recorrentes e links de reunião; os lembretes locais são separados. Eventos em cache são mantidos se a atualização falhar. Recorrências e fusos complexos podem divergir do provedor.
 
 **Privacidade:** trate links iCal como senhas. Prefira uma variável no `.env` do YASB, como `%WORK_ICAL%`. URLs diretas e eventos em cache ficam localmente em texto simples. Nunca compartilhe links privados ou eventos em capturas ou issues. O addon independente `amnweb.agenda` é opcional.
 

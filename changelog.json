@@ -4,6 +4,8 @@
     "date": "2026-12-23",
     "changes": [
       "Subscribe to read-only iCalendar feeds in Day. See recurring events, meeting links and the next appointment alongside local reminders.",
+      "Sync visible calendars at startup and every 15 minutes, even with the popup closed. Refresh from the calendar header. Thanks to Vasanth-FlowVeeran for PR #2.",
+      "Keep the weekday and date readable in the 360 px calendar header in English and Brazilian Portuguese with both 12-hour and 24-hour clocks.",
       "Fix iCalendar sync stalls in Day. Time out unresponsive downloads and processing, ignore late replies, and keep cached events when an update fails.",
       "Use the QML filename declared by namespaced addons when previewing disabled widgets such as amnweb.agenda.",
       "Open the forecast from the temperature or the calendar from the clock. Both views share a panel, and the date follows the clock color.",

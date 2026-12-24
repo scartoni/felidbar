@@ -1397,44 +1397,46 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 45
-                        spacing: 7
+                        spacing: 5
                         Item {
                             id: clockCard
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             RowLayout {
                                 anchors.fill: parent
-                                spacing: 9
+                                spacing: 6
                                 PopupText {
                                     text: calendar.currentTime
                                     color: clock.surfaceText(clock.settings.currentTimeColor, clock.settings.popupColor)
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    verticalAlignment: Text.AlignVCenter
                                     Layout.maximumWidth: 92
                                     Layout.minimumWidth: 0
                                     fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 17
+                                    minimumPixelSize: 15
                                     font.pixelSize: text.length > 5 ? 24 : 34
                                     font.weight: Font.DemiBold
                                 }
                                 ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
+                                    // Reserve the measured date width before fitting the clock, including AM/PM.
+                                    Layout.preferredWidth: Math.max(weekdayLabel.implicitWidth, dateLabel.implicitWidth)
+                                    Layout.minimumWidth: Layout.preferredWidth
                                     spacing: 1
                                     PopupText {
+                                        id: weekdayLabel
                                         Layout.fillWidth: true
                                         readonly property string weekday: calendar.locale.toString(calendar.today, "dddd")
                                         text: weekday.charAt(0).toUpperCase() + weekday.slice(1)
                                         font.pixelSize: 12
                                         font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
                                     }
                                     PopupText {
+                                        id: dateLabel
                                         Layout.fillWidth: true
                                         text: calendar.locale.toString(calendar.today, ColorSchemes.translate("day.date"))
                                         font.pixelSize: 12
-                                        fontSizeMode: Text.HorizontalFit
-                                        minimumPixelSize: 10
                                         color: clock.settings.popupSecondaryColor
-                                        elide: Text.ElideRight
                                     }
                                 }
                             }
