@@ -85,7 +85,7 @@ Back up your active YAML and DataFolder. Startup does not rewrite the YAML; open
 
 ## Calendar subscriptions
 
-Open the clock → **Calendars** and add a read-only iCal subscription (Google Calendar secret iCal URL, a published Outlook ICS link or a compatible iCloud link). Recurring events, meeting links and refresh are supported; local reminders remain separate. Cached events remain when refresh fails. Complex recurrence/time-zone rules may differ from the provider.
+Open the clock → **Calendars** and add a read-only iCal subscription (Google Calendar secret iCal URL, a published Outlook ICS link or a compatible iCloud link). Calendars sync every 15 minutes, or on demand with the refresh button beside **Calendars**. Recurring events and meeting links are supported; local reminders remain separate. Cached events remain when refresh fails. Complex recurrence/time-zone rules may differ from the provider.
 
 **Privacy:** treat iCal URLs as passwords. Prefer a YASB `.env` variable such as `%WORK_ICAL%`. Direct URLs and cached events are stored locally in plain text. Never share private links or event data in screenshots or issue reports. The separate `amnweb.agenda` addon is optional.
 

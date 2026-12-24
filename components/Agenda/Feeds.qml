@@ -45,6 +45,12 @@ QtObject {
             feeds.finish("timeout")
         }
     }
+    readonly property Timer poll: Timer {
+        interval: 900000
+        repeat: true
+        running: feeds.sources.some(c => c.visible)
+        onTriggered: feeds.refresh(true)
+    }
     readonly property Component factory: Component {
         WorkerScript {
             id: instance
@@ -134,6 +140,12 @@ QtObject {
             open(new Date(from).getFullYear(), new Date(from).getMonth())
         else
             refresh()
+    }
+
+    // Singletons load on first use; this begins syncing before any popup opens.
+    function start() {
+        if (!from)
+            open(new Date().getFullYear(), new Date().getMonth())
     }
 
     function open(year: int, month: int) {

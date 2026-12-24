@@ -272,7 +272,10 @@ Item {
         }
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh()
+        Feeds.start()
+    }
     onActiveFormatChanged: refresh()
     onTimeZoneChanged: refresh()
     Component.onDestruction: {
@@ -1444,6 +1447,14 @@ Item {
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
                             onClicked: calendar.manageFeeds = true
+                        }
+                        AgendaAction {
+                            Layout.preferredWidth: 34
+                            visible: Feeds.sources.some(c => c.visible)
+                            enabled: !Feeds.pending
+                            leadingGlyph: "\ue5d5"
+                            Accessible.name: ColorSchemes.translate("agenda.refresh")
+                            onClicked: Feeds.refresh(true)
                         }
                         PopupPinButton {
                             panelWindow: calendar
