@@ -109,6 +109,40 @@ TopBarServices {
     WidgetPreview { slot: classicBar.centerSlot; model: classicBar.widgetPreview?.[1] ?? [] }
     WidgetPreview { slot: classicBar.rightSlot; model: classicBar.widgetPreview?.[2] ?? [] }
 
+    // Keep the shared bar and Felidbar glyphs intact. Only adapt Settings
+    // instances inheriting the bar theme, never a widget's own custom theme.
+    property Themes.FelidbarTheme addonTheme: null
+    Component {
+        id: addonThemeComponent
+        Themes.FelidbarTheme {
+            bar.iconFont: windowsTheme.bar.iconFont
+            popup.iconFont: windowsTheme.popup.iconFont
+        }
+    }
+    component AddonSettings: Instantiator {
+        required property YasbBar.WidgetSlot slot
+        required property int group
+        active: (classicBar.widgetPreview?.[group] ?? slot.widgets).some(widget => BarConfig.externalId(widget.name))
+        model: slot.content.children
+        delegate: QtObject {
+            required property var modelData
+            readonly property Loader loader: modelData as Loader
+            readonly property var widget: loader?.item
+            function adapt() {
+                if (!widget || !BarConfig.externalId(loader.modelData.name) || widget.settings?.theme !== classicBar.theme)
+                    return
+                if (!classicBar.addonTheme)
+                    classicBar.addonTheme = addonThemeComponent.createObject(classicBar)
+                widget.settings.theme = classicBar.addonTheme
+            }
+            Component.onCompleted: adapt()
+            onWidgetChanged: if (widget) adapt()
+        }
+    }
+    AddonSettings { slot: classicBar.leftSlot; group: 0 }
+    AddonSettings { slot: classicBar.centerSlot; group: 1 }
+    AddonSettings { slot: classicBar.rightSlot; group: 2 }
+
     component SlotSurface: Rectangle {
         required property YasbBar.WidgetSlot slot
 

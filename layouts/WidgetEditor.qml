@@ -16,6 +16,57 @@ QtObject {
     property var widgetBlock: null
     property var widgetGroups: []
     property var widgetSelection: ({})
+    property var installed: null
+    property int nextIndex: -1
+    readonly property var available: {
+        if (!installed || !widgetBlock)
+            return []
+        const used = new Set([].concat(...widgetGroups).map(entry => entry.widgetId.toLowerCase()))
+        return Object.keys(installed).filter(key => BarConfig.externalId(key) && !used.has(key)).sort().map(key => installed[key].id)
+    }
+    readonly property Process inventory: Process {
+        active: false
+        shell: false
+        format: "json"
+        encoding: "utf-8"
+        timeout: 10000
+        command: [FileStore.resolve("%SystemRoot%/System32/WindowsPowerShell/v1.0/powershell.exe"),
+            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-File", FileStore.resolve(Qt.resolvedUrl("InstalledWidgets.ps1").toString())]
+        onFinished: {
+            const result = {}
+            for (const entry of data.widgets)
+                result[entry.id.toLowerCase()] = entry
+            editor.installed = result
+        }
+        onFailed: editor.widgetMessageKey = "widgets.scanFailed"
+    }
+    function scanWidgets() {
+        if (inventory.running)
+            return
+        installed = null
+        inventory.run()
+    }
+
+    function missing(entry): bool {
+        return installed !== null && BarConfig.externalId(entry.widgetId) && !installed[entry.widgetId.toLowerCase()]
+    }
+
+    function addWidget(id: string) {
+        if (!available.includes(id))
+            return
+        const groups = widgetGroups.slice()
+        groups[1] = groups[1].concat([{ index: nextIndex--, name: id, widgetId: id, enabled: true }])
+        widgetGroups = groups
+        widgetMessageKey = ""
+    }
+
+    function removeEntry(entry) {
+        if (entry.index >= 0 && !missing(entry))
+            return
+        selectWidget(entry, entry.enabled)
+        widgetGroups = widgetGroups.map(group => group.filter(item => item.index !== entry.index))
+    }
     readonly property bool widgetOrderChanged: widgetBlock !== null && widgetGroups.some((entries, group) => {
         const original = widgetBlock.groups[group].entries
         return entries.length !== original.length
@@ -117,14 +168,15 @@ QtObject {
         const names = BarConfig.slotNames
         const loaded = new Map()
         for (let group = 0; group < names.length; ++group) {
-            const entries = widgetBlock.groups[group].entries.filter(entry => entry.enabled)
             const widgets = Array.from(anchor.context.widgets[names[group]] ?? [])
+            const entries = widgetBlock.groups[group].entries.filter(entry => entry.enabled
+                && (!missing(entry) || widgets.some(widget => widget.name === entry.widgetId)))
             if (entries.length !== widgets.length || entries.some((entry, index) => entry.widgetId !== widgets[index].name))
                 return null
             entries.forEach((entry, index) => loaded.set(entry.index, widgets[index]))
         }
         return widgetGroups.map((entries, group) => {
-            const ordered = entries.filter(entry => widgetSelection[entry.index] ?? entry.enabled)
+            const ordered = entries.filter(entry => !missing(entry) && (widgetSelection[entry.index] ?? entry.enabled))
             const original = widgetBlock.groups[group].entries.filter(entry => entry.enabled).map(entry => entry.index)
             if (ordered.length === original.length && ordered.every((entry, position) => entry.index === original[position]))
                 return null
@@ -135,16 +187,13 @@ QtObject {
 
     function previewWidgetFile(name: string): var {
         const folder = `../widgets/${name}`
-        let filename = name === "local.clipboardhistory" ? "ClipboardHistory" : name.split(".").pop()
-        // Disabled addons have no canonical URL in BarContext. Qt requires the exact case even on Windows.
+        if (name === "local.clipboardhistory")
+            return { name, url: Qt.resolvedUrl(`${folder}/ClipboardHistory.qml`) }
         if (name.includes(".")) {
-            const module = FileStore.read(String(Qt.resolvedUrl(`${folder}/qmldir`)))
-            const files = module.match(/[\w]+\.qml(?=\s*(?:#.*)?$)/gm) ?? []
-            const entry = files.find(file => file.toLowerCase() === filename.toLowerCase() + ".qml")
-            if (entry)
-                filename = entry.slice(0, -4)
+            const entry = installed?.[name.toLowerCase()]
+            return entry ? { name, url: Qt.resolvedUrl(`../widgets/${entry.id}/${entry.file}`) } : null
         }
-        const localUrl = Qt.resolvedUrl(`${folder}/${filename}.qml`)
+        const localUrl = Qt.resolvedUrl(`${folder}/${name}.qml`)
         const manifestUrl = Qt.resolvedUrl(`${folder}/manifest.json`)
         const hasLocalFile = FileStore.exists(String(localUrl))
         if (hasLocalFile && !FileStore.exists(String(manifestUrl)))

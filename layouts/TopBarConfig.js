@@ -225,7 +225,12 @@ function layoutProfile(text, name) {
     return { edge: "top", margins: margin.values, screens: system.screens.value, updates: system.updates.value, groups }
 }
 
-function mergeLayout(text, name, profile) {
+function externalId(id) {
+    return typeof id === "string" && /^[a-z0-9_-]+\.[a-z0-9_-]+$/i.test(id)
+        && id.toLowerCase() !== "local.clipboardhistory"
+}
+
+function mergeLayout(text, name, profile, installed) {
     const current = layoutProfile(text, name)
     if (!current || !marginKeys.includes(profile?.edge)
             || !["all", "primary"].includes(profile.screens) || typeof profile.updates !== "boolean"
@@ -246,6 +251,8 @@ function mergeLayout(text, name, profile) {
     const groups = [[], [], []]
     // Prefer the Notes position unless only Tasks was enabled in the saved profile.
     const savedWidgets = [].concat(...profile.groups)
+    const external = new Set()
+    let nextIndex = -1
     const savedClock = savedWidgets.find(item => item?.name === "Clock")
     const savedWeather = savedWidgets.find(item => item?.name === "Weather")
     const dayAnchor = savedWidgets.find(item => item?.name === "Day")
@@ -262,7 +269,15 @@ function mergeLayout(text, name, profile) {
                 continue
             if ((saved.name === "Clock" || saved.name === "Weather") && saved !== dayAnchor)
                 continue
-            const entry = available.get(saved === dayAnchor ? "Day" : saved.name === "Todo" ? "Notes" : saved.name)
+            let entry = available.get(saved === dayAnchor ? "Day" : saved.name === "Todo" ? "Notes" : saved.name)
+            if (externalId(saved.name)) {
+                const key = saved.name.toLowerCase()
+                if (external.has(key))
+                    return null
+                external.add(key)
+                if (!entry && installed?.(saved.name))
+                    entry = { index: nextIndex--, name: saved.name, widgetId: saved.name, enabled: saved.enabled }
+            }
             if (entry) {
                 groups[i].push(entry)
                 selection[entry.index] = saved.enabled
@@ -350,8 +365,10 @@ function withWidgets(text, block, groups, selection) {
 
         // Reuse existing list positions so standalone YAML comments stay in place.
         const reordered = entries.map(entry => {
-            const line = widgetLine.exec(block.lines[entry.index])
             const enabled = selection[entry.index] ?? entry.enabled
+            if (entry.index < 0)
+                return "        " + (enabled ? "" : disabledMarker) + "- " + entry.widgetId
+            const line = widgetLine.exec(block.lines[entry.index])
             return line[1] + (enabled ? "" : disabledMarker) + line[3]
         })
         for (let index = 0; index < group.entries.length; ++index) {

@@ -176,6 +176,8 @@ PopupWindow {
     readonly property WidgetEditor widgetEditor: WidgetEditor {
         anchor: panel.anchor
         previewActive: panel.visible && panel.settingsVisible && panel.editingWidgets
+        readonly property bool organizing: previewActive && panel.route === "order"
+        onOrganizingChanged: if (organizing) scanWidgets()
     }
     readonly property var linkPreview: widgetEditor.linkPreview
     readonly property var widgetPreview: widgetEditor.widgetPreview
@@ -1195,8 +1197,38 @@ PopupWindow {
                             }
                         }
 
+                        RowLayout {
+                            Layout.fillWidth: true
+                            SettingNote {
+                                Layout.fillWidth: true
+                                text: ColorSchemes.translate(panel.widgetEditor.available.length
+                                    ? "widgets.installed" : "widgets.inventory")
+                            }
+                            Chip {
+                                id: refreshWidgets
+                                glyph: "\ue5d5"
+                                enabled: !panel.widgetEditor.inventory.running
+                                Accessible.name: ColorSchemes.translate("widgets.refresh")
+                                Shared.InternalToolTip {
+                                    theme: panel.theme
+                                    requested: refreshWidgets.hovered || refreshWidgets.visualFocus
+                                    text: refreshWidgets.Accessible.name
+                                }
+                                onClicked: panel.widgetEditor.scanWidgets()
+                            }
+                        }
                         Repeater {
-                            model: panel.widgetEditor.previewActive && panel.route === "order" ? panel.widgetEditor.widgetGroups.length : 0
+                            model: panel.widgetEditor.organizing ? panel.widgetEditor.available : []
+                            delegate: Chip {
+                                required property string modelData
+                                glyph: "\ue145"
+                                text: modelData
+                                Accessible.name: ColorSchemes.translate("widgets.addExternal").arg(modelData)
+                                onClicked: panel.widgetEditor.addWidget(modelData)
+                            }
+                        }
+                        Repeater {
+                            model: panel.widgetEditor.organizing ? panel.widgetEditor.widgetGroups.length : 0
 
                             delegate: ColumnLayout {
                                 id: group
@@ -1257,7 +1289,9 @@ PopupWindow {
                                                 property alias reorderHandle: handle
                                                 readonly property bool fixed: panel.widgetEditor.fixedWidgets.includes(modelData.name)
                                                 readonly property bool shown: panel.widgetEditor.widgetSelection[modelData.index] ?? modelData.enabled
-                                                readonly property string label: ColorSchemes.translate(panel.widgetEditor.widgetNames[modelData.name] ?? modelData.name)
+                                                readonly property bool missing: panel.widgetEditor.missing(modelData)
+                                                readonly property string label: missing ? ColorSchemes.translate("widgets.missing").arg(modelData.widgetId)
+                                                    : ColorSchemes.translate(panel.widgetEditor.widgetNames[modelData.name] ?? modelData.name)
                                                 Layout.fillWidth: true
                                                 columns: 5
                                                 columnSpacing: 8
@@ -1393,9 +1427,24 @@ PopupWindow {
                                                             panel.widgetEditor.widgetGroups[destination].length))
                                                     }
                                                 }
+                                                Chip {
+                                                    id: removeEntry
+                                                    Layout.row: 0
+                                                    Layout.column: 4
+                                                    visible: widgetRow.missing
+                                                    glyph: "\ue872"
+                                                    Accessible.name: ColorSchemes.translate("widgets.removeEntry").arg(widgetRow.modelData.widgetId)
+                                                    Shared.InternalToolTip {
+                                                        theme: panel.theme
+                                                        requested: removeEntry.hovered || removeEntry.visualFocus
+                                                        text: removeEntry.Accessible.name
+                                                    }
+                                                    onClicked: panel.widgetEditor.removeEntry(widgetRow.modelData)
+                                                }
                                                 SettingSwitch {
                                                     Layout.row: 0
                                                     Layout.column: 4
+                                                    visible: !widgetRow.missing
                                                     Accessible.name: widgetRow.label
                                                     checked: widgetRow.shown
                                                     onToggled: panel.widgetEditor.selectWidget(widgetRow.modelData, checked)

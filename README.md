@@ -75,7 +75,15 @@ Open **Getting Started** or right-click the bar to access **Settings**. Change t
 
 Applying margins, widget order, visibility, screens or update-check settings edits the active `config.yaml`. YASB reloads when file watching is enabled; otherwise reload it manually.
 
+### External widgets
+
+Install widgets with **YASB Addons**. Open **Settings → Widgets → Organize** or press refresh there. A one-shot local PowerShell query lists installed widgets; it does not poll, contact the catalog or install anything. Select an ID to preview it in the center, move it, then apply. Disabled IDs stay in their original rows. Removing a missing entry edits the bar list only, not files or widget data.
+
+Previews use the actual QML filenames. External widgets inheriting the theme through `Settings` use YASB's native icon fonts. Felidbar's own widgets, including `local.clipboardhistory`, keep Material Symbols Rounded.
+
 ### Recovering a layout after an update
+
+Replacing a configuration may archive external widget folders. **Reinstall the widgets you want and restart YASB before confirming Restore**. On an unchanged factory layout, recovery checks saved IDs individually, without scanning folders. Only installed addons with matching files and valid manifests when present can be included. Restore preserves their slots, order and enabled state. Missing addons are not installed or written into the YAML. If you already confirmed without them, add them later in Organize.
 
 Back up your active YAML and DataFolder. Startup does not rewrite the YAML; open Settings and choose **Restore** or **Keep current** when recovery is offered. Closing Settings leaves the decision pending. A saved layout is merged only into an unchanged factory YAML. A recognized legacy layout can be converted to the top while preserving widget order and visibility; review custom bars, repeated IDs and screen lists. External changes are checked before writing.
 

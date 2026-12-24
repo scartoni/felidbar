@@ -14,6 +14,24 @@ QtObject {
     readonly property bool recoveryReady: proposal !== null
     property bool recoveryFailed: false
 
+    // Check only IDs already in the saved profile. Never enumerate folders or
+    // start a process at startup. Windows resolves file names case-insensitively.
+    function installedWidget(id: string): bool {
+        if (!BarConfig.externalId(id))
+            return false
+        const dir = "widgets/" + id + "/"
+        if (!FileStore.exists(dir + id.split(".")[1] + ".qml"))
+            return false
+        const manifest = dir + "manifest.json"
+        if (!FileStore.exists(manifest))
+            return true
+        try {
+            return JSON.parse(FileStore.read(manifest)).id.toLowerCase() === id.toLowerCase()
+        } catch (error) {
+            return false
+        }
+    }
+
     function resolveRecovery(restore: bool): bool {
         const request = proposal
         if (!request)
@@ -26,7 +44,8 @@ QtObject {
             recoveryFailed = true
             return false
         }
-        if (restore && !writeChecked(request.updated, request.original)) {
+        if (restore && (request.external.some(id => !installedWidget(id))
+                || !writeChecked(request.updated, request.original))) {
             recoveryFailed = true
             return false
         }
@@ -81,20 +100,31 @@ QtObject {
             && saved.profile.groups.some(group => Array.isArray(group)
                 && group.some(item => ["Weather", "Clock", "Todo"].includes(item?.name)))
         const legacyLayout = saved && (saved.profile?.edge !== "top" || saved.topOnly !== true)
+        const savedAddons = Array.isArray(saved?.profile?.groups) && saved.profile.groups.some(group =>
+            Array.isArray(group) && group.some(item => BarConfig.externalId(item?.name)))
+        const external = []
         let updated = text
-        if (original === text && saved && (saved.version < version || saved.pending || previousV1 || splitWidgets || legacyLayout)) {
+        if (original === text && saved && (saved.version < version || saved.pending || previousV1 || splitWidgets || legacyLayout || savedAddons)) {
             // Never merge a saved profile into a custom configuration.
             const template = FileStore.exists("layouts/defaults.yaml") ? "layouts/defaults.yaml" : "tools/config.yaml.in"
             if (!FileStore.exists(template))
                 return
             if (original.replace(/\r\n/g, "\n") === FileStore.read(template).replace(/\r\n/g, "\n")) {
-                updated = BarConfig.mergeLayout(text, name, saved.profile)
+                updated = BarConfig.mergeLayout(text, name, saved.profile, id => {
+                    if (!installedWidget(id))
+                        return false
+                    external.push(id)
+                    return true
+                })
                 if (!updated || !BarConfig.layoutProfile(updated, name))
+                    return
+                // With only unavailable addons, keep the original profile for a later reinstall.
+                if (savedAddons && !external.length && updated === original)
                     return
             }
         }
         if (updated !== original) {
-            proposal = { original, updated, raw, exists, version, manifest: manifestText, legacy: original !== text }
+            proposal = { original, updated, raw, exists, version, manifest: manifestText, external, legacy: original !== text }
             recoveryFailed = false
             return
         }

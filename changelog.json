@@ -3,6 +3,9 @@
     "version": 2,
     "date": "2026-12-23",
     "changes": [
+      "Discover installed widgets on demand in Organize, preview exact QML filenames, and remove missing references without uninstalling addons.",
+      "Use native icon fonts for external widgets inheriting Settings and keep Felidbar's own Material icons.",
+      "Offer to restore installed external widget IDs, positions and visibility after a configuration update. Never install missing widgets automatically.",
       "Subscribe to read-only iCalendar feeds in Day. See recurring events, meeting links and the next appointment alongside local reminders.",
       "Sync visible calendars at startup and every 15 minutes, even with the popup closed. Refresh from the calendar header. Thanks to Vasanth-FlowVeeran for PR #2.",
       "Keep the weekday and date readable in the 360 px calendar header in English and Brazilian Portuguese with both 12-hour and 24-hour clocks.",
