@@ -124,11 +124,8 @@ Um agradecimento especial aos criadores que inspiraram a Felidbar:
 - [AshbornXS](https://github.com/AshbornXS) — [Yasbelestia](https://github.com/AshbornXS/yasbelestia)
 - [markox92](https://github.com/markox92) — [Orrery](https://github.com/amnweb/yasb-addons/tree/main/configs/markox92/orrery)
 
-Obrigado aos desenvolvedores do YASB e aos autores de addons por compartilharem seu trabalho.
+Obrigado aos desenvolvedores do [YASB](https://github.com/amnweb/yasb) (projeto original: [da-rth/yasb](https://github.com/da-rth/yasb)) e à comunidade [YASB Addons](https://github.com/amnweb/yasb-addons), especialmente [amnweb](https://github.com/amnweb) e [avodahrwx](https://github.com/avodahrwx), por compartilharem seu trabalho.
 
-- [Agenda v1](https://github.com/amnweb/yasb-addons/tree/9bfe58159aa630adba91c8042c17f6b9485fd81f/widgets/amnweb/agenda/1) de amnweb (MIT): leitura iCalendar e lógica de recorrência em `components/Agenda/CalendarWorker.js`.
-- Widgets QML e artes adaptados do [YASB](https://github.com/amnweb/yasb) (projeto original: [da-rth/yasb](https://github.com/da-rth/yasb)) e [YASB Addons](https://github.com/amnweb/yasb-addons), incluindo referências do Orrery. O Iniciador rápido usa ícones nativos; os anteriores tinham referências dos [Octicons](https://github.com/primer/octicons).
-- [avodahrwx](https://github.com/avodahrwx) (Randy W. Sims): [Displays](widgets/ControlCenter/Displays/LICENSE), [Drives](widgets/HardwareMonitor/Drives/LICENSE) e [PrefsReader](https://github.com/avodahrwx/yasb-addons-prefs).
 - Referências de paletas: [Catppuccin](https://github.com/catppuccin/palette), [Dracula](https://github.com/dracula/dracula-theme), [Nord](https://github.com/nordtheme/nord), [Gruvbox Material](https://github.com/sainnhe/gruvbox-material), [Everforest](https://github.com/sainnhe/everforest) e [Kanagawa](https://github.com/rebelot/kanagawa.nvim).
 - Clima: [Open-Meteo](https://open-meteo.com/); letras: [LRCLIB](https://lrclib.net/). Segoe UI Variable, Material Symbols Rounded, [Matugen](https://github.com/InioX/matugen), [Komorebi](https://github.com/LGUG2Z/komorebi) e [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) são externos e não estão incluídos no pacote. Nomes e logos pertencem aos respectivos proprietários.
 

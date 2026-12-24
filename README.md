@@ -124,11 +124,8 @@ Special thanks to the creators who inspired Felidbar:
 - [AshbornXS](https://github.com/AshbornXS) — [Yasbelestia](https://github.com/AshbornXS/yasbelestia)
 - [markox92](https://github.com/markox92) — [Orrery](https://github.com/amnweb/yasb-addons/tree/main/configs/markox92/orrery)
 
-Thanks to the YASB developers and addon authors for sharing their work.
+Thanks to the developers of [YASB](https://github.com/amnweb/yasb) (original project: [da-rth/yasb](https://github.com/da-rth/yasb)) and the [YASB Addons](https://github.com/amnweb/yasb-addons) community, especially [amnweb](https://github.com/amnweb) and [avodahrwx](https://github.com/avodahrwx), for sharing their work.
 
-- [Agenda v1](https://github.com/amnweb/yasb-addons/tree/9bfe58159aa630adba91c8042c17f6b9485fd81f/widgets/amnweb/agenda/1) by amnweb (MIT): iCalendar reader and recurrence logic in `components/Agenda/CalendarWorker.js`.
-- Adapted QML widgets and artwork from [YASB](https://github.com/amnweb/yasb) (original project: [da-rth/yasb](https://github.com/da-rth/yasb)) and [YASB Addons](https://github.com/amnweb/yasb-addons), including Orrery references. Quick Launch uses native provider icons; earlier icons referenced [Octicons](https://github.com/primer/octicons).
-- [avodahrwx](https://github.com/avodahrwx) (Randy W. Sims): [Displays](widgets/ControlCenter/Displays/LICENSE), [Drives](widgets/HardwareMonitor/Drives/LICENSE) and [PrefsReader](https://github.com/avodahrwx/yasb-addons-prefs).
 - Palette references: [Catppuccin](https://github.com/catppuccin/palette), [Dracula](https://github.com/dracula/dracula-theme), [Nord](https://github.com/nordtheme/nord), [Gruvbox Material](https://github.com/sainnhe/gruvbox-material), [Everforest](https://github.com/sainnhe/everforest) and [Kanagawa](https://github.com/rebelot/kanagawa.nvim).
 - Weather: [Open-Meteo](https://open-meteo.com/); lyrics: [LRCLIB](https://lrclib.net/). Segoe UI Variable, Material Symbols Rounded, [Matugen](https://github.com/InioX/matugen), [Komorebi](https://github.com/LGUG2Z/komorebi) and [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) are external, not bundled. Product names and logos belong to their respective owners.
 
