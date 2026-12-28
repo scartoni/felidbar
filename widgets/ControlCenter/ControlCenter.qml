@@ -183,7 +183,7 @@ Item {
         bottomRightRadius: topRightRadius
         color: filled ? (main.hovered ? center.tonal(tone, ink, 0.08) : tone)
             : main.enabled && main.hovered ? center.tileHoverFill
-            : connected ? center.tonal(center.tileIdleFill, tone, 0.14) : center.tileIdleFill
+            : center.tileIdleFill
         Behavior on color { ColorAnimation { duration: 160 } }
 
         RowLayout {
@@ -209,11 +209,6 @@ Item {
                     color: "transparent"
                     border.width: main.visualFocus ? 1 : 0
                     border.color: tile.ink
-                }
-                InternalToolTip {
-                    theme: center.theme
-                    requested: main.hovered || main.visualFocus
-                    text: main.Accessible.name
                 }
                 contentItem: RowLayout {
                     spacing: 6
