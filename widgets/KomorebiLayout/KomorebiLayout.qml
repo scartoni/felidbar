@@ -296,7 +296,6 @@ Item {
         required property Button target
         parent: target
         popupType: Popup.Window
-        readonly property PopupGraphics graphics: PopupGraphics { popup: hint }
         x: Math.round((target.width - width) / 2)
         y: -height - 6
         topInset: 0
@@ -511,7 +510,6 @@ Item {
         }))
         parent: root
         popupType: Popup.Window
-        readonly property PopupGraphics graphics: PopupGraphics { popup: layoutMenu }
         width: root.settings.menuWidth
         height: Math.min(302,
             root.Screen.desktopAvailableHeight - root.bar.height - 16)

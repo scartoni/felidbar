@@ -112,7 +112,6 @@ ComboBox {
         }
         onClosed: Qt.callLater(discardWindow)
         popupType: Popup.Window
-        readonly property Shared.PopupGraphics graphics: Shared.PopupGraphics { popup: groupPopup }
         width: 144
         x: picker.width - width
         leftPadding: 4
