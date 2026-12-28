@@ -1,26 +1,25 @@
 import QtQuick
 import QtQuick.Controls
 import Yasb.Bar
+import Yasb.Common
 import "../themes" as Themes
 import "../themes/ColorSchemes"
 
-ToolTip {
+PopupWindow {
     id: tip
     required property BarBase bar
     property BarInfoToolTip pending: null
     property BarInfoToolTip source: null
     readonly property int gap: 6
-    parent: source?.insidePopup ? (source.anchorItem?.Window.window?.contentItem ?? bar) : bar
-    popupType: Popup.Window
-    delay: 0
-    text: source?.text ?? ""
-    font: source?.font ?? bar.theme.popup.font
-    horizontalPadding: source?.horizontalPadding ?? 0
-    verticalPadding: source?.verticalPadding ?? 0
-    topInset: 0
-    bottomInset: 0
-    leftInset: 0
-    rightInset: 0
+    property Item coordinateParent: source?.insidePopup ? (source.anchorItem?.Window.window?.contentItem ?? bar) : bar
+    property int delay: 0
+    property real horizontalPadding: source?.horizontalPadding ?? 0
+    property real verticalPadding: source?.verticalPadding ?? 0
+    property bool pendingOpen: false
+    flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
+        Qt.NoDropShadowWindowHint | Qt.WindowTransparentForInput
+    property string text: source?.text ?? ""
+    property font font: source?.font ?? bar.theme.popup.font
 
     function schedule(owner: BarInfoToolTip) {
         if (source === owner && visible && !exiting) {
@@ -34,7 +33,7 @@ ToolTip {
         if (glide)
             dismiss.restart()
         else if (source)
-            close()
+            hideTooltip()
         reveal.interval = glide ? 42 : owner.delay
         reveal.restart()
     }
@@ -46,23 +45,32 @@ ToolTip {
         }
         if (source === owner) {
             if (owner.insidePopup || !ColorSchemes.options.barTooltips)
-                close()
+                hideTooltip()
             else
                 dismiss.restart()
         }
     }
 
     property bool exiting: false
-    onAboutToHide: {
+    onVisibleChanged: {
+        if (!visible) {
+            exiting = false
+            pendingOpen = false
+            source = null
+        }
+    }
+    onSourceChanged: if (!source && visible) hideTooltip()
+    function hideTooltip() {
         exiting = true
         dismiss.stop()
         motion.stop()
+        fade.stop()
+        if (visible)
+            fadeOut.restart()
     }
-    onAboutToShow: exiting = false
-    onSourceChanged: if (!source && visible) close()
-    onClosed: source = null
+    function close() { hideTooltip() }
 
-    Timer { id: dismiss; interval: 90; onTriggered: tip.close() }
+    Timer { id: dismiss; interval: 90; onTriggered: tip.hideTooltip() }
     Timer {
         id: reveal
         onTriggered: {
@@ -75,21 +83,37 @@ ToolTip {
             const glide = tip.visible && !tip.exiting
             tip.source = owner
             owner.aboutToShow()
-            tip.place(glide)
-            if (!glide)
-                tip.open()
-            else if (tip.opened)
-                owner.opened()
+            if (glide) {
+                tip.place(true)
+            } else {
+                tip.pendingOpen = true
+                tip.showReady()
+            }
         }
+    }
+
+    function showReady() {
+        if (!pendingOpen || !body.item)
+            return
+        if (!place(false))
+            return
+        pendingOpen = false
+        fadeOut.stop()
+        opacity = 0
+        show()
+        if (source?.insidePopup && Window.window && Window.window !== coordinateParent?.Window.window)
+            Window.window.raise()
+        source?.opened()
+        fade.restart()
     }
 
     function place(animate = false) {
         const anchor = source?.anchorItem
-        if (!parent || !anchor || !body.item)
-            return
-        const origin = parent.mapToGlobal(0, 0)
+        if (!coordinateParent || !anchor || !body.item)
+            return false
+        const origin = coordinateParent.mapToGlobal(0, 0)
         const center = anchor.mapToGlobal(anchor.width / 2, anchor.height / 2)
-        const screen = parent.Screen
+        const screen = coordinateParent.Screen
         const w = body.width + 2 * horizontalPadding
         const h = Math.ceil(body.implicitHeight + 2 * verticalPadding)
         const left = screen.virtualX + 8
@@ -104,8 +128,8 @@ ToolTip {
             py = origin.y + bar.height + gap
         }
         // Place at the new anchor before opening or animating the content.
-        x = Math.round(px - origin.x)
-        y = Math.round(Math.max(top, Math.min(py, bottom - h)) - origin.y)
+        x = Math.round(px)
+        y = Math.round(Math.max(top, Math.min(py, bottom - h)))
         if (animate) {
             resizeW.to = w
             resizeH.to = h
@@ -114,6 +138,7 @@ ToolTip {
             width = w
             height = h
         }
+        return true
     }
 
     function settle() {
@@ -131,37 +156,28 @@ ToolTip {
         Glide { target: body; property: "opacity"; from: 0; to: 1; easing.type: Easing.InOutQuad }
         onFinished: tip.settle()
     }
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: 90; easing.type: Easing.InCubic }
-    }
-    background: Rectangle {
+    NumberAnimation { id: fade; target: tip; property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
+    NumberAnimation { id: fadeOut; target: tip; property: "opacity"; to: 0; duration: 90; easing.type: Easing.InCubic; onFinished: tip.hide() }
+    Rectangle {
+        anchors.fill: parent
         radius: Math.min(width / 2, height / 2, tip.source?.cornerRadius ?? 0)
         color: ColorSchemes.popupSurface(tip.source?.surfaceColor ?? tip.bar.theme.popup.background)
         border.width: (tip.bar.theme as Themes.FelidbarTheme)?.popupOutline ? 1 : 0
         border.color: ColorSchemes.popupSurface(tip.bar.theme.popup.border)
     }
-    contentItem: Item {
+    Item {
+        id: contentRoot
+        anchors.fill: parent
         clip: motion.running
         Loader {
             id: body
             sourceComponent: tip.source?.contentItem ?? null
             // Lay out at the final width so wrapped text stays stable during motion.
             width: Math.max(0, Math.min(tip.source?.width || Math.ceil(implicitWidth + 2 * tip.horizontalPadding),
-                tip.source?.maximumWidth ?? 320, tip.parent.Screen.width - 16) - 2 * tip.horizontalPadding)
+                tip.source?.maximumWidth ?? 320, tip.coordinateParent.Screen.width - 16) - 2 * tip.horizontalPadding)
             onWidthChanged: Qt.callLater(tip.settle)
             onImplicitHeightChanged: Qt.callLater(tip.settle)
-            onLoaded: opacity = 1
+            onLoaded: { opacity = 1; Qt.callLater(tip.showReady) }
         }
-    }
-    readonly property PopupGraphics graphics: PopupGraphics { popup: tip }
-    onOpened: {
-        const window = contentItem.Window.window
-        if (source?.insidePopup && window && window !== parent.Window.window)
-            window.raise()
-        source?.opened()
-        Qt.callLater(settle)
     }
 }
