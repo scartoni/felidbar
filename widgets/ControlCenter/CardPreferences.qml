@@ -5,9 +5,9 @@ import "../../components/Preferences" as Preferences
 import "../../layouts/scartoni.felidbar" as Addon
 
 QtObject {
-    readonly property var standardTiles: ["network", "bluetooth", "darkMode", "energy", "focus", "nightLight",
+    readonly property var standardTiles: ["network", "wifi", "bluetooth", "darkMode", "energy", "focus", "nightLight",
         "capture", "refreshRate"]
-    readonly property var extraTiles: ["airplane", "accessibility", "wifi"]
+    readonly property var extraTiles: ["airplane", "accessibility"]
     readonly property var panels: ["audio", "media"]
     readonly property var defaults: [...standardTiles, ...extraTiles, ...panels]
     readonly property int tileLimit: 10

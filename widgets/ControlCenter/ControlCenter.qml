@@ -2159,17 +2159,6 @@ Item {
                                 onClicked: center.openWindowsPage("network-ethernet")
                             }
                             DetailRow {
-                                text: center.tr("wiFi")
-                                glyph: center.settings.icons.wifi
-                                detail: center.wifiLinked ? center.networkName
-                                    : !wifi.available ? (wifi.scanning ? center.tr("checking") : center.unavailableDetail)
-                                    : !wifi.enabled ? center.powerState(false)
-                                    : wifi.scanning ? center.tr("wifiScanning") : center.tr("wifiOn")
-                                selected: center.wifiLinked
-                                drillDown: true
-                                onClicked: popup.openPage("wifi", visualFocus)
-                            }
-                            DetailRow {
                                 text: center.tr("vpn")
                                 glyph: "\ue0da"
                                 detail: center.vpnDetail
