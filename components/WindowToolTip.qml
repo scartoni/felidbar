@@ -172,6 +172,8 @@ PopupWindow {
         Loader {
             id: body
             sourceComponent: tip.source?.contentItem ?? null
+            x: tip.horizontalPadding
+            y: tip.verticalPadding
             // Lay out at the final width so wrapped text stays stable during motion.
             width: Math.max(0, Math.min(tip.source?.width || Math.ceil(implicitWidth + 2 * tip.horizontalPadding),
                 tip.source?.maximumWidth ?? 320, tip.coordinateParent.Screen.width - 16) - 2 * tip.horizontalPadding)
