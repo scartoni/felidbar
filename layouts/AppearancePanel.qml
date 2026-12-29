@@ -97,7 +97,7 @@ PopupWindow {
 
     readonly property int defaultPopupRadius: 27
     property rect screenArea: Qt.rect(0, 0, 820, 600)
-    readonly property rect currentArea: !screen || screen.name === anchor.screenName ? screenArea
+    readonly property rect currentArea: !screen || !anchor || screen.name === anchor.screenName ? screenArea
         : Qt.rect(screen.virtualX, screen.virtualY, screen.width, screen.height)
     property bool positioned: false
     property real reveal: 0
@@ -165,7 +165,7 @@ PopupWindow {
     }
 
     readonly property SystemOptionsEditor systemEditor: SystemOptionsEditor {
-        barName: panel.anchor.name
+        barName: panel.anchor?.name ?? ""
         onReloadRequested: panel.anchor.context.reload()
     }
     property var savedMargins: null
@@ -247,7 +247,7 @@ PopupWindow {
     palette.inactive.buttonText: theme.colors.text
 
     Backdrop {
-        bar: panel.anchor.Window.window
+        bar: panel.anchor?.Window.window ?? null
         item: surface
     }
 

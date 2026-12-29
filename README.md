@@ -16,48 +16,88 @@ Felidbar brings Material 3 Expressive to [YASB 3](https://github.com/amnweb/yasb
 
 ## Features
 
-- **Appearance:** Classic or Pills, full-width or floating, with adaptive colors and customizable widgets.
-- **Control Center:** quick controls, network, Bluetooth, monitors, audio and media; optional Logitech devices. Quick tiles skip unnecessary checks during rapid navigation and keep updating while their page is open.
-- **Everyday tools:** weather, calendar, iCal, alarms, timers, notes, tasks, clipboard, Quick Launch and wallpapers.
-- **System:** notifications, tray, hardware and network monitoring, update checks and optional Komorebi/WHKD controls.
+- Choose **Classic or Pills**, full-width or floating, and adapt the colors to a palette, Windows or your wallpaper.
+- **Control Center:** network, Bluetooth, energy, monitors, accessibility, audio controls and a mini player. Reorder up to ten quick tiles; compatible Logitech devices appear when detected.
+- **Calendar and weather:** forecast, holidays, local reminders, alarms, timers and read-only iCal subscriptions.
+- **Productivity:** Quick Launch, notes and tasks, clipboard history, wallpaper gallery and media controls.
+- **System:** CPU, GPU, RAM, disks, network history, notifications, system tray, Windows Update and Winget/Scoop. Update installation remains a user action.
+- **Komorebi:** workspace indicators, active layout controls and WHKD shortcuts when configured.
 
 ## Install
 
-> Back up your existing YASB configuration and data first. Felidbar replaces the configuration. Run YASB as a regular Windows user.
+> **Felidbar replaces your YASB configuration.** Back up your existing configuration and personal data first. Run YASB as a regular Windows user.
 
-**Requirements:** YASB 3, Windows 11, Segoe UI Variable, Material Symbols Rounded and Windows PowerShell. JetBrainsMono NFP is optional.
+Requirements: YASB 3 (not YASB 2), Windows 11, Segoe UI Variable, Material Symbols Rounded and Windows PowerShell. The cat uses JetBrainsMono NFP when available, with a vector fallback.
 
-**GitHub (v2):** [Download the latest ZIP](https://github.com/scartoni/felidbar/archive/refs/heads/main.zip). Extract it, stop YASB, move the old configuration to a safe location, copy the extracted contents to `%USERPROFILE%\.config\yasb\` and start YASB.
-
-**Official catalog (v1):**
+### Official catalog
 
 ```powershell
 yasbc addons install scartoni.felidbar
 ```
 
-Use `yasbc addons update scartoni.felidbar` for catalog-managed updates. The v2 catalog update has not been published yet.
+This installs the latest approved catalog version. GitHub v2 includes the newer changes; until v2 is available in the catalog, use the manual installation below to try it.
+
+<details>
+<summary>Install from GitHub or update a manual installation</summary>
+
+Download the [main branch ZIP](https://github.com/scartoni/felidbar/archive/refs/heads/main.zip), extract it, stop YASB and move the old configuration to a safe location. Copy the contents of the extracted folder into `%USERPROFILE%\.config\yasb\` with `config.yaml` at the root. Start YASB again. Keep the backup until you have checked the new configuration.
+
+</details>
+
+For a catalog-managed installation, back up your active YAML and run:
+
+```powershell
+yasbc addons update scartoni.felidbar
+```
+
+Restart YASB and check your [layout recovery options](#recovering-a-layout-after-an-update). For a manual installation, repeat the manual steps.
 
 ## Gallery
 
-Illustrative previews use sample data. Click an image to open it at full size.
+Illustrative previews use sample data, colors and hardware readings. Actual content depends on your configuration.
 
-[![Classic and Pills, full-width and floating](.github/assets/01-Make-it-yours.png)](.github/assets/01-Make-it-yours.png)
+![Control Center, customization and audio mixer](.github/assets/03-Control-Center.png)
+![Notes, expandable tasks, calendar and forecast](.github/assets/04-Everyday-essentials.png)
+![Notifications, system updates, tray and Komorebi](.github/assets/07-Quick-Tools.png)
+![Hardware Overview, CPU, GPU, Memory and Network](.github/assets/05-Hardware-Monitor.png)
 
-[![Adaptive colors](.github/assets/02-Adaptive-colors.png)](.github/assets/02-Adaptive-colors.png)
+<details>
+<summary>Appearance, formats and adaptive colors</summary>
 
-| Control Center | Everyday essentials |
-| :---: | :---: |
-| [![Control Center](.github/assets/03-Control-Center.png)](.github/assets/03-Control-Center.png) | [![Everyday essentials](.github/assets/04-Everyday-essentials.png)](.github/assets/04-Everyday-essentials.png) |
-| **Quick tools** | **Hardware Monitor** |
-| [![Quick tools](.github/assets/07-Quick-Tools.png)](.github/assets/07-Quick-Tools.png) | [![Hardware Monitor](.github/assets/05-Hardware-Monitor.png)](.github/assets/05-Hardware-Monitor.png) |
+![Classic and Pills — full-width and floating](.github/assets/01-Make-it-yours.png)
+![Adaptive colors and appearance settings](.github/assets/02-Adaptive-colors.png)
 
-[![Settings and customization](.github/assets/06-Settings-Customization.png)](.github/assets/06-Settings-Customization.png)
+</details>
 
-<p align="center"><a href=".github/assets/00-Cover.png"><img src=".github/assets/00-Cover.png" alt="Felidbar cover" width="240"></a></p>
+<details>
+<summary>Widget organization and shortcuts</summary>
+
+![Settings, widget organization and shortcuts](.github/assets/06-Settings-Customization.png)
+
+</details>
+
+<details>
+<summary>Cover artwork</summary>
+
+![Felidbar cover](.github/assets/00-Cover.png)
+
+</details>
 
 ## Make it yours
 
-Open **Getting Started** or right-click the bar to access **Settings**. Change themes, layout, widget order, visibility and shortcuts. The top bar supports Classic/Pills and optional floating margins. Choose **Customize** in Control Center to rearrange its quick tiles and audio/media panels.
+New profiles start in English with Catppuccin Mocha, Lavender accents and a top bar in Pills mode. Use **Getting Started** to configure the bar. Right-click an empty area to reopen the guide or access Settings.
+
+| Settings | What to customize |
+| --- | --- |
+| Appearance | Colors, popup styling and wallpaper folders (initially `~/Pictures`) |
+| Bar layout | Classic or Pills, floating margins and bar surface |
+| Widgets | Organize or hide widgets, group neighbors, set labels and options |
+| Shortcuts | Global shortcuts and the screen where launchers open |
+| General and system | Language, screens and update notifications |
+
+Choose **Customize** in Control Center to move or hide quick tiles and audio/media panels. Logitech is shown only when the native monitor detects supported devices. The tray offers List and Compact modes, with a five-column compact grid.
+
+To show the optional Quick Launch icon or hardware indicators, use **Settings → Widgets → Options** or **Organize**. Click the temperature to view the forecast or the clock to open the calendar; select **View forecast** to switch views. Tasks with truncated text can expand. The media panel offers synced lyrics when available, and repeat/shuffle when supported by the player.
 
 | Default shortcut | Action |
 | --- | --- |
@@ -65,61 +105,49 @@ Open **Getting Started** or right-click the bar to access **Settings**. Change t
 | Ctrl + Alt + W | Wallpaper gallery |
 | Alt + Shift + V | Clipboard history |
 
-<details>
-<summary>More usage and layout recovery details</summary>
-
-- The tray has List and five-column Compact modes. Compatible Logitech devices appear when detected. The temperature opens the forecast; the clock opens the calendar.
-- **Notes and tasks:** quick notes and task management in a shared panel.
+Change shortcut conflicts under **Settings → Shortcuts**.
 
 ### Applying layout changes
 
-Applying margins, widget order, visibility, screens or update-check settings edits the active `config.yaml`. YASB reloads when file watching is enabled; otherwise reload it manually.
-
-### External widgets
-
-Install the widget in **YASB Addons**, then add its exact ID once to `left`, `center` or `right` under `bars.primary-bar.widgets` in `config.yaml`. For example, add `- amnweb.agenda` alongside the existing entries. Save the file and reload YASB if needed. **Settings → Widgets → Organize** only manages IDs already in the YAML. Use it to preview, reorder or disable them. Removing a missing entry edits the bar list only, not files or widget data.
-
-Previews use the actual QML filenames. External widgets inheriting the theme through `Settings` use YASB's native icon fonts. Felidbar's own widgets, including `local.clipboardhistory`, keep Material Symbols Rounded.
+Applying margins, widget order, visibility, screens or update-check settings edits the active `config.yaml`. With file watching enabled, YASB reloads the bars. Otherwise reload YASB after saving. The current design is top-only; older side/bottom configurations need to be migrated.
 
 ### Recovering a layout after an update
 
-Replacing a configuration may archive external widget folders. **Reinstall the widgets you want and restart YASB before confirming Restore**. On an unchanged factory layout, recovery checks saved IDs individually. Only installed addons with matching files and valid manifests when present can be included. Restore preserves their slots, order and enabled state. Missing addons are not installed or written into the YAML. If you already confirmed without them, reinstall them and add their IDs to `config.yaml`.
-
-Back up your active YAML and DataFolder. Startup does not rewrite the YAML; open Settings and choose **Restore** or **Keep current** when recovery is offered. Closing Settings leaves the decision pending. A saved layout is merged only into an unchanged factory YAML. A recognized legacy layout can be converted to the top while preserving widget order and visibility; review custom bars, repeated IDs and screen lists. External changes are checked before writing.
-
-`Notes`/`Todo` become `NotesAndTasks`; `Clock`/`Weather` become `Day`. Standalone Bluetooth and Displays are now in Control Center; disk and network indicators are in Hardware Monitor. Select your main drive by letter if you previously saved a physical disk ID.
-
-</details>
+- Back up your active YAML and the relevant DataFolder before updating, especially if you use a custom config or multiple bars.
+- With the unchanged shipped YAML, saved layouts can be merged with the new defaults. The applied layout lives in `layout.json`. Custom YAML should be backed up and reviewed separately.
+- Older standalone Bluetooth and Displays are now integrated into Control Center; drives and network belong to Hardware Monitor. Combined widgets are `NotesAndTasks` and `Day` in the public configuration. Keep public IDs and any intentionally customized entries when migrating. If you edit by hand, review the new default YAML before changing your saved configuration.
 
 ## Calendar subscriptions
 
-Open the clock → **Calendars** and add a read-only iCal subscription (Google Calendar secret iCal URL, a published Outlook ICS link or a compatible iCloud link). Visible calendars sync at startup and every 15 minutes, even with the popup closed. To sync now, use the refresh button beside **Calendars**. It is disabled during sync and hidden when no calendars are visible.
+Open the clock and select **Calendars**. Add a name and an iCal subscription link (HTTPS/webcal). Google Calendar uses its private iCal address; Outlook uses the published ICS link; iCloud requires a shared calendar URL with suitable permissions. A website/sign-in URL is not an iCal link.
 
-Recurring events and meeting links are supported; local reminders remain separate. Cached events remain when refresh fails. Complex recurrence/time-zone rules may differ from the provider.
+Subscriptions are read-only. Select marked dates to see events in local time, including common recurrences. **Join** opens supported Google Meet, Teams, Zoom or Webex links. Local reminders stay separate. Reopen the calendar, hover the clock or select refresh to check for updates. Cached events remain available when a refresh fails. Complex recurrence/time-zone rules can differ from the provider.
 
-**Privacy:** treat iCal URLs as passwords. Prefer a YASB `.env` variable such as `%WORK_ICAL%`. Direct URLs and cached events are stored locally in plain text. Never share private links or event data in screenshots or issue reports. The separate `amnweb.agenda` addon is optional.
+**Privacy:** treat subscription URLs like passwords. Prefer a private YASB `.env` variable, such as `%WORK_ICAL%`. Direct URLs and event caches are stored locally in plain text under the Felidbar DataFolder; never include them in public screenshots or bug reports.
+
+The separate `amnweb.agenda` addon is optional. If installed, use its exact ID in `config.yaml`.
 
 ## Integrations and data
 
-- [Matugen](https://github.com/InioX/matugen) for wallpaper-based colors.
-- [Komorebi](https://github.com/LGUG2Z/komorebi) for tiling workspaces and layout controls.
-- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) for optional CPU temperature (`http://localhost:8085/data.json`); GPU and disks use YASB's native monitors.
+| Optional integration | What it adds |
+| --- | --- |
+| [Matugen](https://github.com/InioX/matugen) | Wallpaper-based Material You colors |
+| [Komorebi](https://github.com/LGUG2Z/komorebi) | Tiling layouts and workspace controls |
+| [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | Additional sensor readings from its local HTTP server |
 
-<details>
-<summary>Data sources and troubleshooting</summary>
-
-Weather uses Open-Meteo, holidays use [Nager.Date](https://date.nager.at/), lyrics use LRCLIB with the track title and artist, and calendar feeds contact their configured provider. Some Windows controls and protected storage operations use PowerShell; Bluetooth pairing uses a local C# helper.
+Weather uses Open-Meteo for the selected location; national holidays use [Nager.Date](https://date.nager.at/) for the Windows regional country and year. Cached holidays remain usable offline. Lyrics queries use LRCLIB with track details when opened. Calendar feeds retrieve events from the configured provider. Some Windows controls and protected local storage operations use PowerShell; Bluetooth pairing uses a local C# helper.
 
 **Settings → Shortcuts → Keystroke visualizer** integrates [Show Keys by amnweb](https://github.com/amnweb/yasb-addons/tree/main/widgets/amnweb/showkeys) ([MIT](integrations/ShowKeys/LICENSE)). It starts off and remembers your choice across restarts. While enabled, a local PowerShell reader displays shortcuts and special keys without saving or sending keystrokes. Preview works without enabling the reader.
 
-- Missing icons: install Material Symbols Rounded. For DPI clipping, reduce visible widgets or pinned tray icons.
-- Missing tray apps: run YASB as a regular user and refresh the tray from its menu. Alt + left-click pins/unpins.
-- Back up `%LOCALAPPDATA%\YASB\data\scartoni.felidbar\` and the `local.clipboardhistory` data folder before updates or repairs.
-- Unexpected closing: [report an issue](https://github.com/scartoni/felidbar/issues/new/choose) with reproducible steps, YASB version and redacted logs.
+## Troubleshooting
 
-Long-duration and physical multi-monitor validation are still ongoing.
+- **Missing icons:** install Material Symbols Rounded and restart YASB. For high DPI clipping, reduce visible widgets or pinned tray icons.
+- **Missing tray icons:** run YASB as a regular user, open the tray or right-click its arrow and select Refresh tray. Use the configured pin modifier to move app icons between the bar and the popup.
+- **Layout did not change:** check file watching and review [applying layout changes](#applying-layout-changes).
+- **Data:** back up `%LOCALAPPDATA%\YASB\data\scartoni.felidbar\` and the clipboard widget's `local.clipboardhistory` folder before repairing or updating.
+- **Unexpected closing:** [report an issue](https://github.com/scartoni/felidbar/issues/new/choose) with the YASB version, reproducible steps and redacted log lines. Do not include private paths, tokens, calendar URLs, personal notifications or event data.
 
-</details>
+Physical multi-monitor and long-duration validation are still ongoing.
 
 ## 💜 Credits & inspiration
 

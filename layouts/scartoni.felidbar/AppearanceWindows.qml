@@ -14,7 +14,7 @@ QtObject {
         const key = JSON.stringify([bar.name, bar.screenName])
         let view = panels.get(key)
         if (!view && create) {
-            view = factory.createObject(windows, { anchor: bar })
+            view = factory.createObject(windows, { anchor: bar, theme: bar.theme })
             if (view)
                 panels.set(key, view)
         }
@@ -36,7 +36,14 @@ QtObject {
     readonly property Component factory: Component {
         Layouts.AppearancePanel {
             id: appearanceView
-            theme: anchor.theme
+            // The bar can be destroyed before the settings window on shutdown.
+            Binding {
+                target: appearanceView
+                property: "theme"
+                when: !!appearanceView.anchor
+                value: appearanceView.anchor?.theme ?? null
+                restoreMode: Binding.RestoreNone
+            }
             font: theme.popup.font
             Timer {
                 interval: 10000
