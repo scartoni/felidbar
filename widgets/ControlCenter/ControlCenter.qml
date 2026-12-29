@@ -169,7 +169,7 @@ Item {
         property bool available: true
         signal triggered(bool keyboardFocus)
 
-        readonly property bool filled: highlighted && toggleable
+        readonly property bool filled: highlighted && (toggleable || connected)
         readonly property color ink: filled ? center.settings.onAccentColor
             : available ? center.settings.popupTextColor : center.settings.popupSecondaryTextColor
 
@@ -216,7 +216,7 @@ Item {
                         Layout.preferredWidth: 28
                         text: tile.glyph
                         font.pixelSize: 26
-                        color: tile.connected ? tile.tone : tile.ink
+                        color: tile.ink
                         Accessible.ignored: true
                     }
                     ColumnLayout {
@@ -245,7 +245,7 @@ Item {
                     Glyph {
                         visible: tile.drillDown && tile.available
                         text: center.settings.icons.chevron
-                        color: tile.connected ? tile.tone : tile.ink
+                        color: tile.ink
                         font.pixelSize: 17
                         Accessible.ignored: true
                     }
