@@ -11,6 +11,7 @@ import Yasb.Bar
 import Yasb.Common
 import Yasb.Themes
 import "../themes/ColorSchemes"
+import "../integrations/ShowKeys"
 import "../widgets/HardwareMonitor" as Hardware
 import "TopBarConfig.js" as BarConfig
 import "scartoni.felidbar" as Addon
@@ -2393,6 +2394,72 @@ PopupWindow {
 
                     component ShortcutsPage: ColumnLayout {
                         spacing: 7
+
+                        SectionTitle { text: ColorSchemes.translate("showKeys.title") }
+                        SettingsCard {
+                            SettingRow {
+                                label: ColorSchemes.translate("showKeys.enable")
+                                SettingSwitch {
+                                    Accessible.name: parent.label
+                                    checked: ShowKeys.requested
+                                    enabled: !ShowKeys.stopping
+                                    onClicked: ShowKeys.toggle(panel.anchor)
+                                }
+                            }
+                            SettingNote { text: ColorSchemes.translate("showKeys.privacy") }
+                            SettingNote {
+                                visible: ShowKeys.unavailable
+                                text: ColorSchemes.translate("showKeys.failed")
+                                color: panel.theme.colors.critical
+                                Accessible.role: Accessible.AlertMessage
+                                Accessible.name: text
+                            }
+                            SettingRow {
+                                label: ColorSchemes.translate("showKeys.duration").arg(ColorSchemes.options.keyDisplayTime)
+                                SettingSlider {
+                                    Accessible.name: parent.label
+                                    from: 500
+                                    to: 5000
+                                    stepSize: 250
+                                    snapMode: Slider.SnapAlways
+                                    value: ColorSchemes.options.keyDisplayTime
+                                    onAdjusted: nextValue => ColorSchemes.updateOptions({ keyDisplayTime: Math.round(nextValue) }, true)
+                                }
+                            }
+                            SettingRow {
+                                label: ColorSchemes.translate("showKeys.position")
+                                Repeater {
+                                    model: ["top", "center", "bottom"]
+                                    delegate: Chip {
+                                        required property string modelData
+                                        text: ColorSchemes.translate("showKeys." + modelData)
+                                        selected: ColorSchemes.options.keyPlacement === modelData
+                                        Accessible.role: Accessible.RadioButton
+                                        Accessible.checkable: true
+                                        Accessible.checked: selected
+                                        onClicked: ColorSchemes.updateOptions({ keyPlacement: modelData })
+                                    }
+                                }
+                            }
+                            Chip {
+                                Layout.fillWidth: true
+                                text: ColorSchemes.translate("showKeys.preview")
+                                onClicked: ShowKeys.preview(panel.anchor)
+                            }
+                            SettingNote { text: ColorSchemes.translate("showKeys.hotkey") }
+                            ShortcutRecorder {
+                                id: showKeysRecorder
+                                option: "showKeys"
+                                actionName: ColorSchemes.translate("showKeys.title")
+                            }
+                            SettingNote {
+                                visible: showKeysRecorder.problem !== ""
+                                text: visible ? ColorSchemes.translate(showKeysRecorder.problem) : ""
+                                color: panel.theme.colors.critical
+                                Accessible.role: Accessible.AlertMessage
+                                Accessible.name: text
+                            }
+                        }
 
                         Repeater {
                             model: [

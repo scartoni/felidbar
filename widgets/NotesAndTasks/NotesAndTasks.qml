@@ -60,7 +60,7 @@ Item {
         property color popupCriticalColor: theme.colors.critical
         property color popupSuccessColor: theme.colors.success
         property color accentColor: theme.colors.accent
-        property color onAccentColor: theme.colors.textOnAccent
+        property color textOnAccentColor: theme.colors.textOnAccent
         property color tonalColor: Qt.tint(popupColor, Qt.alpha(accentColor, 0.20))
         property color cardColor: Qt.tint(popupColor, Qt.alpha(accentColor, 0.10))
         property color pinnedAccent: theme.colors.accent
@@ -149,7 +149,7 @@ Item {
         required property int total
         required property string glyph
         required property bool selected
-        readonly property color ink: selected ? root.settings.onAccentColor : root.settings.popupSecondaryTextColor
+        readonly property color ink: selected ? root.settings.textOnAccentColor : root.settings.popupSecondaryTextColor
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumWidth: 0
@@ -311,7 +311,7 @@ Item {
         selectByMouse: true
         persistentSelection: readTextMenu.field === readingArea
         selectionColor: root.settings.accentColor
-        selectedTextColor: root.settings.onAccentColor
+        selectedTextColor: root.settings.textOnAccentColor
         textFormat: TextEdit.PlainText
         wrapMode: TextEdit.Wrap
         renderType: TextEdit.NativeRendering
@@ -1237,7 +1237,7 @@ Item {
                     selectByMouse: true
                     persistentSelection: textMenu.input === titleEditor
                     selectionColor: root.settings.accentColor
-                    selectedTextColor: root.settings.onAccentColor
+                    selectedTextColor: root.settings.textOnAccentColor
                     Accessible.name: ColorSchemes.translate("notes.noteTitle")
                     ContextMenu.menu: null
 
@@ -1383,8 +1383,8 @@ Item {
                         Layout.preferredHeight: 40
                         filled: true
                         fillColor: actions.deleting ? root.settings.popupCriticalColor : root.settings.accentColor
-                        inkColor: actions.deleting ? (root.popupAppearance?.contrastingText(fillColor) ?? root.settings.onAccentColor)
-                            : root.settings.onAccentColor
+                        inkColor: actions.deleting ? (root.popupAppearance?.contrastingText(fillColor) ?? root.settings.textOnAccentColor)
+                            : root.settings.textOnAccentColor
                         text: ColorSchemes.translate(actions.deleting ? "common.delete" : actions.viewing ? "common.edit" : "common.save")
                         leadingGlyph: actions.deleting ? "\ue872" : actions.viewing ? "\ue3c9" : "\ue5ca"
                         enabled: actions.deleting || actions.viewing || titleEditor.text.trim() !== "" || editor.text.trim() !== ""

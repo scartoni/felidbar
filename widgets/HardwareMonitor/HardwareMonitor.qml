@@ -486,6 +486,7 @@ Item {
         id: control
 
         property string glyph: ""
+        property color glyphInk: hardware.theme.colors.text
         implicitHeight: 34
         implicitWidth: Math.max(34, implicitContentWidth + leftPadding + rightPadding)
         leftPadding: text ? 10 : 0
@@ -507,7 +508,7 @@ Item {
                 visible: control.glyph !== ""
                 Layout.alignment: control.text ? Qt.AlignVCenter : Qt.AlignCenter
                 glyph: control.glyph
-                ink: hardware.theme.colors.text
+                ink: control.glyphInk
                 size: 16
             }
             Text {
@@ -854,6 +855,7 @@ Item {
 
                     PanelButton {
                         id: backButton
+                        glyphInk: hardware.theme.colors.accent
                         visible: !popup.isOverview
                         glyph: popup.direct ? "\ue871" : "\ue5c4"
                         Accessible.name: ColorSchemes.translate(popup.direct ? "hardware.overview" : "hardware.backToOverview")

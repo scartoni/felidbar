@@ -4,6 +4,7 @@ import QtQuick
 import Yasb
 import "scartoni.felidbar"
 import "../themes/ColorSchemes"
+import "../integrations/ShowKeys"
 
 PopupWatchingBar {
     id: services
@@ -52,7 +53,11 @@ PopupWatchingBar {
     }
 
     // YASB starts watching config.yaml after creating the initial bars.
-    Component.onCompleted: Qt.callLater(Storage.syncLayout, services.name)
+    Component.onCompleted: {
+        ShowKeys.attach(services)
+        appearance = AppearanceWindows.attach(services, false)
+        Qt.callLater(Storage.syncLayout, services.name)
+    }
 
     function openAppearance(area: rect, target = "settings") {
         if (target === "guide") {
@@ -64,7 +69,7 @@ PopupWatchingBar {
             }
         }
         if (!appearance) {
-            appearance = appearanceComponent.createObject(services) as AppearancePanel
+            appearance = AppearanceWindows.attach(services, true)
             if (!appearance)
                 return
             appearance.route = appearanceRoute
@@ -88,39 +93,7 @@ PopupWatchingBar {
     }
 
     Component.onDestruction: {
-        appearance?.hide()
-    }
-
-    Component {
-        id: appearanceComponent
-
-        AppearancePanel {
-            id: appearanceView
-
-            theme: services.theme
-            anchor: services
-            font: services.theme.popup.font
-            Timer {
-                interval: 10000
-                running: !appearanceView.visible && !appearanceView.widgetEditor.pendingWidgets
-                    && !appearanceView.widgetEditor.widgetsChanged && !appearanceView.systemEditor.modified
-                    && !appearanceView.shortcutEditor.applying && !appearanceView.shortcutEditor.modified
-                onTriggered: {
-                    services.appearanceRoute = appearanceView.route
-                    services.appearancePosition = Qt.point(appearanceView.x, appearanceView.y)
-                    services.appearancePositioned = appearanceView.positioned
-                    services.appearance = null
-                    appearanceView.destroy()
-                }
-            }
-            function trackGuide() {
-                if (visible && guiding)
-                    GettingStartedState.panel = appearanceView
-                else if (GettingStartedState.panel === appearanceView)
-                    GettingStartedState.panel = null
-            }
-            onVisibleChanged: trackGuide()
-            onGuidingChanged: trackGuide()
-        }
+        ShowKeys.release(services)
+        AppearanceWindows.release(services)
     }
 }

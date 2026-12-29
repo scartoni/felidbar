@@ -25,7 +25,7 @@ ColumnLayout {
         return ColorSchemes.translate("controlCenter." + key)
     }
 
-    spacing: 6
+    spacing: cardEditor.settings.controlGap
 
     readonly property int cardHeight: 38
     readonly property int stride: cardHeight + 3
@@ -127,7 +127,7 @@ ColumnLayout {
             y: index * cardEditor.stride + cardEditor.sectionHeight * (index < cardEditor.panelStart ? 1 : 2)
             implicitHeight: cardEditor.cardHeight
             z: cardEditor.sourceIndex === index ? 1 : 0
-            radius: 6
+            radius: cardEditor.settings.editorRadius
             topLeftRadius: index === 0 || index === cardEditor.panelStart ? 15 : radius
             topRightRadius: topLeftRadius
             bottomLeftRadius: index === cardEditor.panelStart - 1 || index === cardEdits.count - 1 ? 15 : radius

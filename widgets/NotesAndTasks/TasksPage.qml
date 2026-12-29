@@ -47,7 +47,7 @@ Item {
         // The Open and Completed buttons: the one that is on, and the other under the pointer
         property color viewHoverColor: Qt.tint(tonalColor, Qt.alpha(accentColor, 0.06))
         property color todayColor: theme.colors.accent
-        property color onAccentColor: theme.colors.textOnAccent
+        property color textOnAccentColor: theme.colors.textOnAccent
         property color highColor: theme.colors.critical
         property color lowColor: theme.colors.warning
         readonly property bool lightSurface: 0.21 * popupColor.r + 0.72 * popupColor.g + 0.07 * popupColor.b > 0.5
@@ -757,7 +757,7 @@ Item {
                             anchors.centerIn: parent
                             text: day.model.day
                             textFormat: Text.PlainText
-                            color: day.selected ? root.settings.onAccentColor
+                            color: day.selected ? root.settings.textOnAccentColor
                                 : day.inMonth ? root.settings.popupTextColor : root.settings.popupTertiaryTextColor
                             font: root.settings.popupFont
                         }
@@ -967,7 +967,7 @@ Item {
                     placeholderTextColor: root.settings.popupSecondaryTextColor
                     color: root.settings.popupTextColor
                     selectionColor: root.settings.accentColor
-                    selectedTextColor: root.settings.onAccentColor
+                    selectedTextColor: root.settings.textOnAccentColor
                     font: root.settings.popupFont
                     Accessible.name: placeholderText
                     onAccepted: submit()
@@ -1019,10 +1019,10 @@ Item {
 
                     background: Rectangle {
                         radius: addTaskButton.down ? 8 : 11
-                        color: Qt.tint(root.settings.accentColor, Qt.alpha(root.settings.onAccentColor,
+                        color: Qt.tint(root.settings.accentColor, Qt.alpha(root.settings.textOnAccentColor,
                             addTaskButton.hovered ? 0.12 : 0))
                         border.width: addTaskButton.visualFocus ? 2 : 0
-                        border.color: root.settings.onAccentColor
+                        border.color: root.settings.textOnAccentColor
                     }
                 }
             }

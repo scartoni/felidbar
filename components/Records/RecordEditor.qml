@@ -6,7 +6,7 @@ TextArea {
     font: paletteSource.popupFont
     color: paletteSource.popupTextColor
     selectionColor: paletteSource.accentColor
-    selectedTextColor: paletteSource.onAccentColor
+    selectedTextColor: paletteSource.textOnAccentColor
     textFormat: TextEdit.PlainText
     wrapMode: TextEdit.Wrap
 }

@@ -26,7 +26,7 @@ QtObject {
         links: ["settings.group", "widgets.pillGroups", "widgets.resetLinks"],
         text: ["hardware.indicatorText"],
         options: ["settings.options", "settings.widgetOptions"],
-        shortcuts: ["appearance.shortcutsTab", "launcher.quickLaunch", "appearance.galleryTab", "clipboard.clipboard", "appearance.shortcutPanelScreen"],
+        shortcuts: ["appearance.shortcutsTab", "launcher.quickLaunch", "appearance.galleryTab", "clipboard.clipboard", "appearance.shortcutPanelScreen", "showKeys.title"],
         general: ["settings.general", "appearance.language", "appearance.systemScreens", "appearance.systemUpdates"],
         weather: ["weather.title", "appearance.weatherLocation", "appearance.weatherUnits", "weather.temperature"],
         clock: ["calendar.calendar", "appearance.clockFormat", "appearance.clock12h", "appearance.clock24h", "calendar.showHolidays"],

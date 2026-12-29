@@ -10,7 +10,7 @@ Button {
     property bool filled: false
     property string leadingGlyph: ""
     property color fillColor: action.paletteSource.accentColor
-    property color inkColor: action.paletteSource.onAccentColor
+    property color inkColor: action.paletteSource.textOnAccentColor
     readonly property color labelColor: !enabled ? action.paletteSource.popupTertiaryTextColor
         : filled ? inkColor : textOnly ? action.paletteSource.accentColor : action.paletteSource.popupTextColor
 

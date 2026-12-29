@@ -12,13 +12,14 @@ Button {
     property string hint: ""
     property bool selected: false
     property color tone: settings.accentColor
-    property real restRadius: height / 2
+    property real restRadius: settings.actionRadius
     property int glyphSize: 16
 
-    readonly property color ink: selected ? settings.onAccentColor : settings.popupTextColor
+    property color idleInk: settings.popupTextColor
+    readonly property color ink: selected ? settings.textOnAccentColor : idleInk
 
     implicitWidth: Math.max(36, implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: 36
+    implicitHeight: control.settings.actionHeight
     leftPadding: text ? 10 : 0
     rightPadding: leftPadding
     topPadding: 0
@@ -27,7 +28,7 @@ Button {
     Accessible.name: hint || text
 
     background: Rectangle {
-        radius: control.down ? 11 : control.restRadius
+        radius: control.down ? control.settings.actionPressedRadius : control.restRadius
         color: control.selected ? control.tone : control.hovered || control.down
             ? control.settings.controlHoverColor : control.settings.popupCardColor
         border.width: control.visualFocus ? 1 : 0

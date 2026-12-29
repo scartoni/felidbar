@@ -20,7 +20,10 @@ Item {
         return characters.length > 32 ? characters.slice(0, 32).join("") + "..." : tracker.text
     }
 
-    implicitWidth: shown ? row.implicitWidth : 0
+    // Keep the same icon slot with or without the title (16 + 2 × 5 px pill insets).
+    readonly property int iconSlot: bar.pillFormat === true ? 16 : 0
+    readonly property int iconInset: windowIcon.visible ? Math.max(0, Math.round((iconSlot - windowIcon.width) / 2)) : 0
+    implicitWidth: shown ? Math.max(iconSlot, row.implicitWidth + iconInset) : 0
     implicitHeight: shown ? row.implicitHeight : 0
     visible: shown
 
@@ -36,6 +39,7 @@ Item {
     Row {
         id: row
 
+        x: activeWindow.iconInset
         height: parent.height
         spacing: activeWindow.titleVisible ? 6 : 0
 
@@ -46,7 +50,7 @@ Item {
             height: 13
             anchors.verticalCenter: parent.verticalCenter
             // Align the app icon optically with the title's visible text.
-            anchors.verticalCenterOffset: activeWindow.titleVisible ? 1 : 0
+            anchors.verticalCenterOffset: activeWindow.titleVisible || activeWindow.bar.pillFormat === true ? 1 : 0
             source: tracker.icon
             sourceSize: Qt.size(width, height)
             visible: tracker.icon !== ""

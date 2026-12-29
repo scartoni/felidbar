@@ -10,6 +10,8 @@ Button {
 
     required property BackdropPopup panelWindow
     readonly property color accent: panelWindow.theme.colors.accent
+    property real buttonRadius: height / 2
+    property int focusWidth: 1
 
     implicitWidth: 36
     implicitHeight: 36
@@ -25,18 +27,19 @@ Button {
     HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     background: Rectangle {
-        radius: height / 2
+        radius: pinButton.buttonRadius
         color: pinButton.panelWindow.pinned ? pinButton.accent
-            : pinButton.hovered ? pinButton.panelWindow.theme.colors.controlHover : pinButton.panelWindow.theme.colors.card
-        border.width: pinButton.visualFocus ? 1 : 0
+            : ColorSchemes.headerActionFill(pinButton.panelWindow.theme, pinButton.hovered || pinButton.down)
+        border.width: pinButton.visualFocus ? pinButton.focusWidth : 0
         border.color: pinButton.panelWindow.pinned ? pinButton.panelWindow.theme.colors.textOnAccent : pinButton.accent
     }
 
     contentItem: Text {
-        text: pinButton.panelWindow.pinned ? "\ue6f9" : "\uf10d"
+        text: "\uf10d"
+        rotation: 35
         color: pinButton.panelWindow.pinned ? pinButton.panelWindow.theme.colors.textOnAccent : pinButton.accent
         font.family: pinButton.panelWindow.theme.popup.iconFont.family
-        font.pixelSize: 15
+        font.pixelSize: 23
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

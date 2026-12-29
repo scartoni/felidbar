@@ -101,8 +101,8 @@ PopupWindow {
         fadeOut.stop()
         opacity = 0
         show()
-        if (source?.insidePopup && Window.window && Window.window !== coordinateParent?.Window.window)
-            Window.window.raise()
+        if (source?.insidePopup && tip !== coordinateParent?.Window.window)
+            tip.raise()
         source?.opened()
         fade.restart()
     }
@@ -166,7 +166,6 @@ PopupWindow {
         border.color: ColorSchemes.popupSurface(tip.bar.theme.popup.border)
     }
     Item {
-        id: contentRoot
         anchors.fill: parent
         clip: motion.running
         Loader {

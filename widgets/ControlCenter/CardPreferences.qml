@@ -1,13 +1,14 @@
 pragma Singleton
 
 import QtQuick
+import Yasb
 import "../../components/Preferences" as Preferences
 import "../../layouts/scartoni.felidbar" as Addon
 
 QtObject {
     readonly property var standardTiles: ["network", "wifi", "bluetooth", "darkMode", "energy", "focus", "nightLight",
         "capture", "refreshRate"]
-    readonly property var extraTiles: ["airplane", "accessibility"]
+    readonly property var extraTiles: ["onScreenKeyboard"]
     readonly property var panels: ["audio", "media"]
     readonly property var defaults: [...standardTiles, ...extraTiles, ...panels]
     readonly property int tileLimit: 10
@@ -20,6 +21,17 @@ QtObject {
     readonly property var cards: normalize(JSON.parse(storage.text || "[]"))
     readonly property bool saveFailed: rejectedSave || storage.failedState !== ""
     property bool rejectedSave: false
+    readonly property string focusPath: Addon.Storage.file("ControlCenter/last-focus-mode.txt")
+    property string lastFocusMode: focusPath && FileStore.exists(focusPath)
+        && FileStore.read(focusPath).trim() === "alarms" ? "alarms" : "priority"
+
+    function rememberFocus(mode: string) {
+        if ((mode === "priority" || mode === "alarms") && mode !== lastFocusMode) {
+            lastFocusMode = mode
+            if (focusPath)
+                FileStore.write(focusPath, mode)
+        }
+    }
 
     function mergeTiles(saved: var): var {
         const groups = {
@@ -27,7 +39,9 @@ QtObject {
             refreshRate: ["refreshRate", "hdr", "projection"],
             energy: ["energy", "batterySaver"]
         }
-        const entries = saved.slice()
+        // Keep the former tile's position and visibility without rewriting the saved layout.
+        const entries = saved.map(entry => entry?.id === "accessibility"
+            ? Object.assign({}, entry, { id: "onScreenKeyboard" }) : entry)
         for (const id of Object.keys(groups)) {
             const members = entries.filter(entry => groups[id].includes(entry?.id))
             if (!members.length)

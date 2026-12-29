@@ -8,7 +8,6 @@ import Yasb
 import Yasb.Bar
 import Yasb.Common
 import Yasb.Themes
-import "../components"
 import "../themes/ColorSchemes"
 
 // A separate window keeps the menu above the bar and allows it to open at the click.

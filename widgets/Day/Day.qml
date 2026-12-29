@@ -505,12 +505,14 @@ Item {
         property real cornerRadius: height / 2
         property string trailingGlyph: ""
         property color baseSurface: clock.settings.popupColor
+        property bool headerAction: false
         property color disabledFill: clock.settings.popupCardColor
         property color disabledInk: clock.theme.colors.textDisabled
         readonly property color fill: !enabled ? disabledFill : filled ? tone
+            : headerAction ? ColorSchemes.headerActionFill(clock.theme, hovered || down)
             : Qt.tint(baseSurface, Qt.alpha(tone, down ? 0.29 : hovered ? 0.24 : 0.13))
         readonly property color ink: !enabled ? disabledInk
-            : filled ? clock.filledText(fill) : clock.surfaceText(tone, fill)
+            : filled ? clock.filledText(fill) : headerAction ? clock.theme.colors.accent : clock.surfaceText(tone, fill)
 
         implicitWidth: Math.max(34, implicitContentWidth + leftPadding + rightPadding)
         implicitHeight: 34
@@ -1420,7 +1422,7 @@ Item {
                                 }
                                 ColumnLayout {
                                     // Reserve the measured date width before fitting the clock, including AM/PM.
-                                    Layout.preferredWidth: Math.max(weekdayLabel.implicitWidth, dateLabel.implicitWidth)
+                                    Layout.preferredWidth: Math.max(weekdayLabel.implicitWidth, headerDateLabel.implicitWidth)
                                     Layout.minimumWidth: Layout.preferredWidth
                                     spacing: 1
                                     PopupText {
@@ -1432,7 +1434,7 @@ Item {
                                         font.weight: Font.DemiBold
                                     }
                                     PopupText {
-                                        id: dateLabel
+                                        id: headerDateLabel
                                         Layout.fillWidth: true
                                         text: calendar.locale.toString(calendar.today, ColorSchemes.translate("day.date"))
                                         font.pixelSize: 12
@@ -1442,6 +1444,7 @@ Item {
                             }
                         }
                         AgendaAction {
+                            headerAction: true
                             Layout.preferredWidth: Math.max(85, implicitContentWidth + 14)
                             leadingGlyph: "\ue157"
                             glyphSize: 19
@@ -1451,6 +1454,7 @@ Item {
                             onClicked: calendar.manageFeeds = true
                         }
                         AgendaAction {
+                            headerAction: true
                             Layout.preferredWidth: 34
                             visible: Feeds.sources.some(c => c.visible)
                             enabled: !Feeds.pending

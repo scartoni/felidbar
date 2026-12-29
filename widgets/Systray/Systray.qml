@@ -724,7 +724,6 @@ Item {
                     spacing: systray.showBlocks ? 3 : 8
 
                     Text {
-                        id: panelHeading
                         Layout.minimumWidth: 0
                         text: ColorSchemes.translate("systray.tray")
                         color: systray.settings.popupTextColor

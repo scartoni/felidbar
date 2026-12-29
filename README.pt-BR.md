@@ -110,6 +110,8 @@ Há suporte a eventos recorrentes e links de reunião; os lembretes locais são 
 
 O clima usa Open-Meteo, feriados usam [Nager.Date](https://date.nager.at/), letras consultam LRCLIB com o título e artista, e assinaturas consultam seu provedor. Alguns controles do Windows e operações de gravação protegida usam PowerShell; o pareamento Bluetooth usa um componente local em C#.
 
+**Configurações → Atalhos → Visualizador de teclas** integra o [Show Keys de amnweb](https://github.com/amnweb/yasb-addons/tree/main/widgets/amnweb/showkeys) ([MIT](integrations/ShowKeys/LICENSE)). Começa desligado e mantém sua escolha após reiniciar. Quando ativo, um leitor local em PowerShell exibe atalhos e teclas especiais sem gravar nem enviar as teclas pressionadas. A prévia funciona sem ativar o leitor.
+
 - Ícones ausentes: instale Material Symbols Rounded. Se houver cortes em DPI alto, reduza widgets visíveis ou ícones fixados.
 - Apps ausentes na bandeja: execute o YASB como usuário normal e atualize a bandeja no menu. Alt + clique esquerdo fixa/desafixa.
 - Faça backup de `%LOCALAPPDATA%\YASB\data\scartoni.felidbar\` e da pasta de dados `local.clipboardhistory` antes de reparar ou atualizar.

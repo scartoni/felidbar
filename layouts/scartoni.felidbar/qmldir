@@ -1,3 +1,4 @@
 singleton Storage 1.0 Storage.qml
 singleton Holidays 1.0 Holidays.qml
 singleton GettingStartedState 1.0 GettingStartedState.qml
+singleton AppearanceWindows 1.0 AppearanceWindows.qml

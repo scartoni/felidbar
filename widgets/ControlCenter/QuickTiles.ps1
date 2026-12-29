@@ -1,9 +1,8 @@
 param(
-    [ValidateSet('Connectivity', 'Tools', 'Hotspot', 'Vpn')] [string]$Group = 'Connectivity',
-    [ValidateSet('On', 'Off', 'Connect', 'Disconnect')] [string]$Action,
+    [ValidateSet('Connectivity', 'Keyboard', 'Hotspot', 'Vpn')] [string]$Group = 'Connectivity',
+    [ValidateSet('On', 'Off', 'Connect', 'Disconnect', 'Toggle')] [string]$Action,
     [guid]$ProfileId,
-    [ValidateSet('Keyboard', 'Magnifier', 'Narrator')] [string]$Tool,
-    [string]$Features = 'airplane,hotspot,vpn'
+    [string]$Features = 'bluetoothPresent,hotspot,vpn'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -164,24 +163,28 @@ if ($Group -eq 'Vpn') {
     return
 }
 
-function Get-AccessibilityTool([string]$Name) {
-    $processName = @{ Keyboard = 'osk'; Magnifier = 'Magnify'; Narrator = 'Narrator' }[$Name]
-    $path = Join-Path $env:SystemRoot "System32\$processName.exe"
+function Get-Keyboard {
+    $path = Join-Path $env:SystemRoot 'System32\osk.exe'
     if (![IO.File]::Exists($path)) { return @{ state = 'Unavailable' } }
     $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-    $candidates = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)
-    $tools = @($candidates | Where-Object { $_.Path -eq $path })
-    $state = if ($tools.Count) { 'On' } elseif (@($candidates | Where-Object { !$_.Path }).Count) { 'Unknown' } else { 'Off' }
-    return @{ state = $state; instances = $tools; path = $path }
+    $candidates = @(Get-Process -Name osk -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)
+    # UIAccess can hide the executable path from a standard user.
+    $instances = @(foreach ($candidate in $candidates) {
+        if ($candidate.Path -eq $path) {
+            $candidate
+        } elseif (!$candidate.Path -and $candidate.MainWindowHandle) {
+            try {
+                Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+                $window = [Windows.Automation.AutomationElement]::FromHandle($candidate.MainWindowHandle)
+                if ($window.Current.ClassName -eq 'OSKMainClass') { $candidate }
+            } catch {}
+        }
+    })
+    $state = if ($instances.Count) { 'On' } elseif ($candidates.Count) { 'Unavailable' } else { 'Off' }
+    return @{ state = $state; instances = $instances; path = $path }
 }
 
-function Read-Tools {
-    $states = @{}
-    foreach ($name in 'Keyboard','Magnifier','Narrator') { $states[$name] = (Get-AccessibilityTool $name).state }
-    return $states
-}
-
-function Close-AccessibilityTool($Process) {
+function Close-Keyboard($Process) {
     if (!$Process.MainWindowHandle) { return }
     try {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -195,95 +198,41 @@ function Close-AccessibilityTool($Process) {
     $null = $Process.CloseMainWindow()
 }
 
-function Send-NarratorShortcut {
-    Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-using System.Threading;
-
-public static class YasbSystemShortcut {
-    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
-    [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
-
-    public static bool Send(byte[] keys) {
-        foreach (int key in new[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }) {
-            if (GetAsyncKeyState(key) < 0)
-                return false;
+if ($Group -eq 'Keyboard') {
+    $keyboard = Get-Keyboard
+    if ($Action -eq 'Toggle' -and $keyboard.state -in 'On','Off') {
+        $previous = $keyboard.state
+        if ($previous -eq 'Off') {
+            Start-Process -FilePath $keyboard.path -WorkingDirectory (Split-Path $keyboard.path)
+        } else {
+            foreach ($instance in $keyboard.instances) { Close-Keyboard $instance }
         }
-        if (GetAsyncKeyState(keys[keys.Length - 1]) < 0)
-            return false;
-
-        int held = 0;
-        try {
-            for (; held < keys.Length; held++) {
-                keybd_event(keys[held], 0, 0, UIntPtr.Zero);
-                Thread.Sleep(35);
-            }
-        } finally {
-            while (held > 0)
-                keybd_event(keys[--held], 0, 2, UIntPtr.Zero);
-        }
-        return true;
-    }
-}
-'@
-    return [YasbSystemShortcut]::Send([byte[]]@(0x5B, 0x11, 0x0D))
-}
-
-function Change-AccessibilityTool([string]$Name, [string]$Requested) {
-    $operation = @{ error = ''; code = '' }
-    $toolState = Get-AccessibilityTool $Name
-    if ($toolState.state -notin 'On','Off') {
-        $operation.error = 'accessibilityUnavailable'
-    } elseif ($toolState.state -ne $Requested) {
-        try {
-            if ($Requested -eq 'On') {
-                Start-Process -FilePath $toolState.path
-            } elseif ($Name -eq 'Narrator') {
-                # Its window can close without stopping speech; the system shortcut targets Narrator itself.
-                if (!(Send-NarratorShortcut)) {
-                    foreach ($process in $toolState.instances) { Close-AccessibilityTool $process }
-                }
-            } else {
-                foreach ($process in $toolState.instances) { Close-AccessibilityTool $process }
-            }
-            for ($i = 0; $i -lt 16; $i++) {
-                $toolState = Get-AccessibilityTool $Name
-                if ($toolState.state -eq $Requested) { break }
-                Start-Sleep -Milliseconds 200
-            }
-            if ($toolState.state -ne $Requested) { $operation.error = 'stateNotConfirmed' }
-        } catch {
-            $operation.error = 'accessibilityUnavailable'
-            $operation.code = Error-Code $_
+        for ($i = 0; $i -lt 16; $i++) {
+            Start-Sleep -Milliseconds 150
+            $keyboard = Get-Keyboard
+            if ($keyboard.state -in 'On','Off' -and $keyboard.state -ne $previous) { break }
         }
     }
-    return @{ tools = Read-Tools; operation = $operation }
-}
-
-if ($Group -eq 'Tools' -and $Action) {
-    if (!$Tool -or $Action -notin 'On','Off') { throw 'Tools requires a tool and On or Off.' }
-    Change-AccessibilityTool $Tool $Action | ConvertTo-Json -Depth 5 -Compress
+    @{ state = $keyboard.state } | ConvertTo-Json -Compress
     return
 }
 
-function Read-Airplane($Result) {
-    $Result.airplane = $null
+function Read-BluetoothPresence($Result) {
+    $Result.bluetoothPresent = $null
     # Radio presence is independent of whether that radio is currently on.
     try {
         $radio = [Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime]
         $radios = Wait-WinRT ($radio::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]) 2200
         $kinds = @($radios | ForEach-Object { [string]$_.Kind })
-        $Result.airplane = 'WiFi' -in $kinds -or 'Bluetooth' -in $kinds -or 'MobileBroadband' -in $kinds
+        $Result.bluetoothPresent = 'Bluetooth' -in $kinds
     } catch {}
 }
 
 $result = @{}
 if ($Group -eq 'Connectivity') {
     $requested = $Features -split ','
-    if ('airplane' -in $requested) { Read-Airplane $result }
+    if ('bluetoothPresent' -in $requested) { Read-BluetoothPresence $result }
     if ('hotspot' -in $requested) { $result.hotspot = Read-Hotspot }
     if ('vpn' -in $requested) { $result.vpn = Read-Vpn }
 }
-if ($Group -eq 'Tools') { $result.tools = Read-Tools }
 $result | ConvertTo-Json -Depth 5 -Compress

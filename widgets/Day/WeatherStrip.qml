@@ -107,7 +107,7 @@ Item {
         property color popupCardColor: Qt.tint(popupColor, Qt.alpha(theme.colors.accent, 0.10))
         property color popupTonalColor: Qt.tint(popupColor, Qt.alpha(theme.colors.accent, 0.20))
         property color accentColor: theme.colors.accent
-        property color onAccentColor: theme.colors.textOnAccent
+        property color textOnAccentColor: theme.colors.textOnAccent
         property color moistureColor: theme.colors.success
         property color heatColor: theme.colors.critical
         property color popupDividerColor: theme.colors.divider
@@ -709,6 +709,8 @@ Item {
     }
 
     component HeaderButton: ActionButton {
+        idleInk: weather.theme.colors.accent
+        surface: ColorSchemes.headerActionFill(weather.theme, hovered || down)
         implicitWidth: 34
         implicitHeight: 34
         leftPadding: 0
@@ -1513,7 +1515,7 @@ Item {
                     font: weather.settings.popupFont
                     renderType: TextInput.NativeRendering
                     selectionColor: weather.settings.accentColor
-                    selectedTextColor: weather.settings.onAccentColor
+                    selectedTextColor: weather.settings.textOnAccentColor
                     background: Rectangle {
                         radius: 16
                         color: weather.settings.popupCardColor

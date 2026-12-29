@@ -13,6 +13,7 @@ import Yasb.Themes
 import "../../components"
 import "../../components/Audio"
 import "../../themes/ColorSchemes"
+import "../../integrations/ShowKeys"
 import "Bluetooth"
 import "Displays" as Displays
 import "Displays/displays-logic.js" as DisplayLogic
@@ -83,7 +84,24 @@ Item {
         property color controlHoverColor: theme.colors.controlHover
         // A tile that is on, the sliders and the loading line
         property color accentColor: theme.colors.accent
-        property color onAccentColor: theme.colors.textOnAccent
+        property color textOnAccentColor: theme.colors.textOnAccent
+        // Shared geometry tokens for cards, rows, actions, menus, and selectors.
+        readonly property real cardRadius: 16
+        readonly property real cardPressedRadius: 11
+        readonly property real groupedRadius: 5
+        readonly property real rowRadius: 13
+        readonly property real editorRadius: 8
+        readonly property real actionRadius: 13
+        readonly property real actionPressedRadius: 10
+        readonly property real menuRadius: 17
+        readonly property real menuItemRadius: 10
+        readonly property int actionHeight: 36
+        readonly property int rowHeight: 54
+        readonly property int compactRowHeight: 43
+        readonly property int rowGap: 4
+        readonly property int footerHeight: 29
+        readonly property int contentGap: 8
+        readonly property int controlGap: 6
         property font popupFont
         popupFont.family: theme.popup.font.family
         popupFont.pixelSize: 13
@@ -115,19 +133,6 @@ Item {
         return ColorSchemes.translate("controlCenter." + key)
     }
 
-    function beginWifiPassword(ssid: string) {
-        wifiPasswordSsid = ssid
-        wifiPassword = ""
-    }
-
-    function connectWifiPassword() {
-        if (wifiPasswordSsid === "" || wifiPassword === "" || wifi.connecting)
-            return
-        wifi.connectTo(wifiPasswordSsid, wifiPassword, false)
-        wifiPasswordSsid = ""
-        wifiPassword = ""
-    }
-
     function tonal(base: color, tint: color, amount: real): color {
         return Qt.tint(Qt.rgba(base.r, base.g, base.b, 1), Qt.alpha(tint, amount))
     }
@@ -149,16 +154,18 @@ Item {
     component TonalAction: ToneButton {
         id: action
         property color restingFill: center.tileIdleFill
+        property color surface: hovered || down ? center.tileHoverFill : restingFill
         background: Rectangle {
-            radius: action.down ? 10 : action.restRadius
-            color: action.selected ? action.tone : action.hovered || action.down
-                ? center.tileHoverFill : action.restingFill
+            radius: action.down ? center.settings.actionPressedRadius : action.restRadius
+            color: action.selected ? action.tone : action.surface
             border.width: action.visualFocus ? 1 : 0
             border.color: action.ink
         }
     }
 
     component HeaderAction: TonalAction {
+        idleInk: center.theme.colors.accent
+        surface: ColorSchemes.headerActionFill(center.theme, hovered || down)
         implicitWidth: 30
         implicitHeight: 30
         restRadius: 13
@@ -169,7 +176,6 @@ Item {
         id: tile
         required property bool paired
         required property bool rightSide
-        required property bool connected
 
         required property string heading
         required property string glyph
@@ -178,29 +184,32 @@ Item {
         property color tone: center.settings.accentColor
         property bool highlighted: false
         property bool drillDown: false
+        property bool split: false
         property bool toggleable: false
         property bool available: true
         signal triggered(bool keyboardFocus)
+        signal detailsRequested(bool keyboardFocus)
 
-        readonly property bool filled: highlighted && (toggleable || connected)
-        readonly property color ink: filled ? center.settings.onAccentColor
+        readonly property bool filled: highlighted
+        readonly property color ink: filled ? center.settings.textOnAccentColor
             : available ? center.settings.popupTextColor : center.settings.popupSecondaryTextColor
 
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         implicitHeight: center.settings.tileHeight
-        radius: main.down ? 11 : 16
-        topLeftRadius: rightSide ? 5 : radius
+        radius: !split && main.down ? center.settings.cardPressedRadius : center.settings.cardRadius
+        topLeftRadius: rightSide ? center.settings.groupedRadius : radius
         bottomLeftRadius: topLeftRadius
-        topRightRadius: paired && !rightSide ? 5 : radius
+        topRightRadius: paired && !rightSide ? center.settings.groupedRadius : radius
         bottomRightRadius: topRightRadius
-        color: filled ? (main.hovered ? center.tonal(tone, ink, 0.08) : tone)
+        color: split ? "transparent" : filled ? (main.hovered ? center.tonal(tone, ink, 0.08) : tone)
             : main.enabled && main.hovered ? center.tileHoverFill
             : center.tileIdleFill
         Behavior on color { ColorAnimation { duration: 160 } }
 
         RowLayout {
             anchors.fill: parent
+            spacing: 0
 
             Button {
                 id: main
@@ -213,13 +222,18 @@ Item {
                 topPadding: 0
                 bottomPadding: 0
                 Accessible.role: tile.toggleable ? Accessible.CheckBox : Accessible.Button
+                Accessible.checkable: tile.toggleable
                 Accessible.checked: tile.toggleable && tile.highlighted
                 Accessible.name: `${tile.accessibleHeading}, ${tile.detail}`
                 onClicked: tile.triggered(main.visualFocus)
 
                 background: Rectangle {
-                    radius: 14
-                    color: "transparent"
+                    radius: tile.split ? 0 : 14
+                    topLeftRadius: tile.split ? tile.rightSide ? tile.topLeftRadius
+                        : main.down ? center.settings.cardPressedRadius : tile.radius : radius
+                    bottomLeftRadius: topLeftRadius
+                    color: tile.split ? tile.face(main) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 160 } }
                     border.width: main.visualFocus ? 1 : 0
                     border.color: tile.ink
                 }
@@ -256,7 +270,7 @@ Item {
                         }
                     }
                     Glyph {
-                        visible: tile.drillDown && tile.available
+                        visible: !tile.split && tile.drillDown && tile.available
                         text: center.settings.icons.chevron
                         color: tile.ink
                         font.pixelSize: 17
@@ -268,7 +282,40 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
+            Button {
+                id: details
+                visible: tile.split
+                Layout.preferredWidth: 32
+                Layout.fillHeight: true
+                padding: 0
+                rightPadding: main.rightPadding
+                Accessible.name: ColorSchemes.translate("controlCenter.openOptions").arg(tile.accessibleHeading)
+                onClicked: tile.detailsRequested(visualFocus)
+                background: Rectangle {
+                    topRightRadius: tile.paired && !tile.rightSide ? tile.topRightRadius
+                        : details.down ? center.settings.cardPressedRadius : tile.radius
+                    bottomRightRadius: topRightRadius
+                    color: tile.face(details)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    border.width: details.visualFocus ? 1 : 0
+                    border.color: tile.ink
+                }
+                contentItem: Glyph {
+                    text: center.settings.icons.chevron
+                    color: tile.filled ? tile.ink : center.settings.popupTextColor
+                    font.pixelSize: 17
+                    horizontalAlignment: Text.AlignRight
+                    verticalAlignment: Text.AlignVCenter
+                    Accessible.ignored: true
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+            }
+        }
 
+        function face(button: Button): color {
+            if (filled)
+                return center.activeFill(button.enabled && button.hovered, button.down)
+            return button.enabled && (button.hovered || button.down) ? center.tileHoverFill : center.tileIdleFill
         }
     }
 
@@ -377,7 +424,7 @@ Item {
                     x: slider.leftPadding
                     y: (slider.height - height) / 2
                     width: slider.availableWidth
-                    height: 9
+                    height: 7
                     readonly property real split: slider.handle.x + slider.handle.width / 2 - x
 
                     Rectangle {
@@ -397,7 +444,7 @@ Item {
                 handle: Rectangle {
                     x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
                     y: (slider.height - height) / 2
-                    width: slider.pressed ? 16 : 13
+                    width: slider.pressed ? 14 : 10
                     height: width
                     radius: width / 2
                     color: level.muted ? center.settings.popupSecondaryTextColor : level.tone
@@ -434,6 +481,12 @@ Item {
 
     component DetailRow: Button {
         id: detailRow
+        property bool showSwitch: false
+        property bool footer: glyph === "\ue89e"
+        readonly property bool filled: selected
+        readonly property color ink: filled ? center.settings.textOnAccentColor : center.settings.popupTextColor
+        readonly property color secondaryInk: filled ? ink : center.settings.popupSecondaryTextColor
+        readonly property color iconInk: filled ? ink : center.settings.accentColor
         property string detail: ""
         property string glyph: ""
         property bool selected: false
@@ -443,7 +496,7 @@ Item {
         property Component accessory: null
 
         Layout.fillWidth: true
-        implicitHeight: detail ? 46 : 39
+        implicitHeight: footer ? center.settings.footerHeight : detail ? center.settings.rowHeight : center.settings.compactRowHeight
         leftPadding: 11
         rightPadding: 11
         topPadding: 0
@@ -452,35 +505,39 @@ Item {
         Accessible.name: detail ? `${text}, ${detail}` : text
 
         background: Rectangle {
-            radius: detailRow.selected ? 17 : 11
-            color: detailRow.hovered || detailRow.down ? center.settings.controlHoverColor
-                : detailRow.selected ? center.tonal(center.settings.popupCardColor, center.settings.accentColor, 0.22)
-                : center.settings.popupCardColor
+            radius: detailRow.footer ? 11 : center.settings.rowRadius
+            color: detailRow.filled ? center.activeFill(detailRow.hovered, detailRow.down)
+                : detailRow.hovered || detailRow.down ? center.tileHoverFill
+                : detailRow.footer ? center.subtleFill : center.tileIdleFill
             border.width: detailRow.visualFocus ? 2 : 0
-            border.color: center.settings.accentColor
+            border.color: detailRow.iconInk
         }
         contentItem: RowLayout {
-            spacing: 8
+            spacing: center.settings.contentGap
             Glyph {
-                visible: detailRow.glyph !== ""
+                visible: detailRow.glyph !== "" && !detailRow.footer
                 text: detailRow.glyph
-                color: center.settings.accentColor
+                color: detailRow.iconInk
+                font.pixelSize: detailRow.footer ? 16 : 21
                 Accessible.ignored: true
             }
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 1
                 PanelText {
                     Layout.fillWidth: true
                     text: detailRow.text
-                    font: center.settings.popupTitleFont
+                    horizontalAlignment: Text.AlignLeft
+                    color: detailRow.ink
+                    font: detailRow.footer ? center.settings.popupSmallFont : center.settings.popupTitleFont
                     elide: Text.ElideRight
                 }
                 PanelText {
                     Layout.fillWidth: true
                     visible: detailRow.detail !== ""
                     text: detailRow.detail
-                    color: center.settings.popupSecondaryTextColor
+                    color: detailRow.secondaryInk
                     font: center.settings.popupSmallFont
                     elide: Text.ElideRight
                 }
@@ -490,17 +547,46 @@ Item {
                 visible: active
                 sourceComponent: detailRow.accessory
             }
+            Loader {
+                active: detailRow.showSwitch
+                visible: active
+                sourceComponent: PanelSwitch {
+                    theme: center.theme
+                    accentSurface: detailRow.filled
+                    checkable: false
+                    checked: detailRow.selected
+                    focusPolicy: Qt.NoFocus
+                    Accessible.ignored: true
+                    onClicked: detailRow.click()
+                }
+            }
             Glyph {
-                visible: detailRow.drillDown || detailRow.externalAction || (detailRow.selected && !detailRow.actionLabel)
-                text: detailRow.drillDown ? "\ue5cc" : detailRow.externalAction ? "\ue89e" : "\ue5ca"
-                color: center.settings.accentColor
+                visible: detailRow.footer || detailRow.drillDown || detailRow.externalAction || (detailRow.selected && !detailRow.actionLabel && !detailRow.showSwitch)
+                text: detailRow.drillDown ? "\ue5cc" : detailRow.externalAction || detailRow.footer ? "\ue89e" : "\ue5ca"
+                color: detailRow.iconInk
+                font.pixelSize: detailRow.footer ? 15 : 18
                 Accessible.ignored: true
             }
-            PanelText {
+            Rectangle {
                 visible: detailRow.actionLabel !== ""
-                text: detailRow.actionLabel
-                font: center.settings.popupSmallFont
+                implicitWidth: Math.max(112, label.implicitWidth + 20)
+                Layout.maximumWidth: 138
+                implicitHeight: 30
+                radius: 12
+                color: detailRow.selected ? center.tonal(center.settings.accentColor, detailRow.ink, 0.12)
+                    : center.tonal(center.tileIdleFill, center.settings.accentColor, 0.14)
                 Accessible.ignored: true
+                PanelText {
+                    id: label
+                    anchors.centerIn: parent
+                    width: parent.width - 12
+                    horizontalAlignment: Text.AlignHCenter
+                    text: detailRow.actionLabel
+                    font: center.settings.popupSmallFont
+                    elide: Text.ElideRight
+                    color: (center.theme as Themes.FelidbarTheme)?.readableText(detailRow.ink, parent.color) ?? detailRow.ink
+                    Accessible.ignored: true
+                }
             }
         }
     }
@@ -521,7 +607,7 @@ Item {
         readonly property bool pending: center.bluetooth.pending === address
         readonly property string actionKey: BluetoothState.actionKey(connected, known, canConnect)
         text: name
-        detail: known && !canConnect ? `${statusText} · ${ColorSchemes.translate("bluetooth.connectionUnavailable")}` : statusText
+        detail: known && !canConnect && !connected ? center.tr("windowsManaged") : statusText
         readonly property string charge: device.battery >= 0 && device.battery <= 100 ? ColorSchemes.translate("format.percent").arg(device.battery) : ""
         accessory: charge ? batteryIndicator : null
         Component {
@@ -530,13 +616,13 @@ Item {
                 spacing: 2
                 Glyph {
                     text: center.batteryIcon(device.battery, false)
-                    color: center.settings.accentColor
+                    color: device.iconInk
                     Accessible.ignored: true
                 }
                 PanelText {
                     text: device.charge
                     font: center.settings.popupSmallFont
-                    color: center.settings.popupSecondaryTextColor
+                    color: device.secondaryInk
                     Accessible.ignored: true
                 }
             }
@@ -546,6 +632,7 @@ Item {
         enabled: center.bluetooth.radioOn && !pending && (!known || canConnect) && !BluetoothState.working
         actionLabel: known && !canConnect ? "" : ColorSchemes.translate("bluetooth." + actionKey)
         Accessible.name: (actionLabel ? `${actionLabel}: ` : "") + `${text}, ${detail}` + (charge ? `, ${charge}` : "")
+        Accessible.description: known && !canConnect ? ColorSchemes.translate("bluetooth.connectionUnavailable") : ""
         onClicked: {
             if (!known)
                 center.pairing.start(address, name, center)
@@ -581,7 +668,7 @@ Item {
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
-            radius: 17
+            radius: center.settings.menuRadius
             color: center.settings.popupCardColor
             border.width: (center.theme as Themes.FelidbarTheme)?.popupOutline ? 1 : 0
             border.color: center.theme.colors.cardBorder
@@ -592,9 +679,9 @@ Item {
         id: option
         property bool current: false
         property string trailingGlyph: current ? "\ue668" : ""
-        readonly property color ink: current ? center.settings.accentColor : center.settings.popupTextColor
+        readonly property color ink: current ? center.settings.textOnAccentColor : center.settings.popupTextColor
 
-        implicitHeight: 36
+        implicitHeight: center.settings.actionHeight
         height: implicitHeight
         leftPadding: 10
         rightPadding: 10
@@ -618,8 +705,11 @@ Item {
             }
         }
         background: Rectangle {
-            radius: 10
-            color: option.highlighted ? center.settings.controlHoverColor : "transparent"
+            radius: center.settings.menuItemRadius
+            color: option.current ? center.activeFill(option.highlighted, option.down)
+                : option.highlighted ? center.tileHoverFill : "transparent"
+            border.width: option.visualFocus ? 1 : 0
+            border.color: option.ink
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
     }
@@ -634,7 +724,7 @@ Item {
         signal selected(string id)
 
         Layout.fillWidth: true
-        implicitHeight: 55
+        implicitHeight: center.settings.rowHeight
         leftPadding: 12
         rightPadding: 10
         topPadding: 0
@@ -651,8 +741,8 @@ Item {
         }
 
         background: Rectangle {
-            radius: 15
-            color: choice.hovered ? center.settings.controlHoverColor : center.settings.popupCardColor
+            radius: center.settings.rowRadius
+            color: !choice.enabled ? center.subtleFill : choice.hovered || choice.down ? center.tileHoverFill : center.tileIdleFill
             border.width: choice.visualFocus ? 1 : 0
             border.color: center.settings.accentColor
         }
@@ -825,13 +915,21 @@ Item {
         theme: center.theme
     }
     property string wifiPasswordSsid: ""
-    property string wifiPassword: ""
     // Bring low-contrast tile surfaces forward while preserving palettes that already separate them.
     readonly property bool liftTileSurfaces: ((theme as Themes.FelidbarTheme)?.contrastRatio(settings.popupCardColor, surface.color) ?? 1.2) < 1.2
     readonly property color tileIdleFill: liftTileSurfaces
         ? tonal(settings.popupCardColor, settings.popupTextColor, 0.08) : settings.popupCardColor
     readonly property color tileHoverFill: liftTileSurfaces
         ? tonal(settings.controlHoverColor, settings.popupTextColor, 0.12) : settings.controlHoverColor
+    readonly property color subtleFill: tonal(settings.popupCardColor, settings.popupColor, 0.48)
+    readonly property color switchRowFill: tonal(settings.popupCardColor, settings.accentColor, 0.09)
+    function activeFill(hovered: bool, down: bool): color {
+        const fill = settings.accentColor
+        if (!hovered && !down)
+            return fill
+        const mixed = tonal(fill, settings.textOnAccentColor, down ? 0.12 : 0.06)
+        return ((theme as Themes.FelidbarTheme)?.contrastRatio(settings.textOnAccentColor, mixed) ?? 0) >= 4.5 ? mixed : fill
+    }
 
     readonly property string activePlanId: PowerPlans.activeId
     readonly property string planPlaceholder: tr(PowerPlans.loading ? "loading" : "noPlanAvailable")
@@ -878,8 +976,6 @@ Item {
     readonly property string vpnDetail: vpnConnectedCount > 0 ? tr("vpnConnected").arg(vpnConnectedCount)
         : vpnProfiles.length > 0 ? tr("vpnConfigured").arg(vpnProfiles.length)
         : !vpnState ? tr("checking") : vpnState.partial ? unavailableDetail : tr("vpnNone")
-    // An active radio proves presence. A disabled radio still needs the Windows inventory.
-    readonly property bool radioPresent: wifiLinked || network.primary.kind === "mobile" || !!bluetooth?.radioOn
     readonly property bool ethernetLinked: network.primary.kind === "ethernet"
     readonly property bool wifiLinked: network.primary.kind === "wifi"
     readonly property string networkName: ethernetLinked ? tr("ethernet")
@@ -895,17 +991,22 @@ Item {
             detail: wifiLinked ? networkName
                 : !wifi.available ? (wifi.scanning ? tr("checking") : unavailableDetail)
                 : !wifi.enabled ? powerState(false) : wifi.scanning ? tr("wifiScanning") : tr("wifiOn"),
-            active: wifi.available && wifi.enabled, drillDown: true,
-            action: keyboardFocus => popup.openPage("wifi", keyboardFocus) },
+            active: wifi.available && wifi.enabled, split: true, toggle: true,
+            enabled: wifi.available && !wifi.connecting,
+            action: () => wifi.setEnabled(!wifi.enabled) },
         bluetooth: { title: ColorSchemes.translate("common.bluetooth"), glyph: settings.icons.bluetooth,
-            detail: bluetooth?.connected[0] || powerState(bluetooth?.radioOn ?? false),
-            active: bluetooth?.radioOn ?? false, action: keyboardFocus => popup.openPage("bluetooth", keyboardFocus) },
+            detail: bluetooth?.radioOn ? bluetooth.connected[0] || powerState(true)
+                : quickTiles.state?.bluetoothPresent === false ? unavailableDetail
+                : quickTiles.state?.bluetoothPresent === true ? powerState(false) : tr("checking"),
+            active: bluetooth?.radioOn ?? false, split: true, toggle: true,
+            enabled: !!bluetooth && (bluetooth.radioOn || quickTiles.state?.bluetoothPresent === true) && !BluetoothState.working,
+            action: () => bluetooth.setRadio(!bluetooth.radioOn) },
         energy: { title: ColorSchemes.translate("common.power"), glyph: "\uea0b",
             detail: PowerPlans.plans.find(plan => plan.id === activePlanId)?.name ?? planPlaceholder,
-            active: activePlanId !== "",
             action: keyboardFocus => popup.openPage("energy", keyboardFocus) },
         focus: { title: tr("focus"), glyph: "\ue39e", detail: focusLabel, active: dnd?.active ?? false,
-            action: keyboardFocus => popup.openPage("focus", keyboardFocus) },
+            split: true, toggle: true, enabled: !!dnd?.available,
+            action: () => dnd.toggle(CardPreferences.lastFocusMode) },
         nightLight: { title: tr("nightLight"), glyph: "\uf03d",
             detail: nightLight.toggling ? tr("changing") : !nightLight.state ? tr("checking")
                 : !nightLight.state.available ? ColorSchemes.translate("common.unavailable")
@@ -918,14 +1019,14 @@ Item {
         darkMode: { title: tr("darkMode"), glyph: "\ue51c",
             detail: ColorSchemes.translate(windowsTheme?.dark ? "common.enabled" : "common.disabled"),
             active: windowsTheme?.dark ?? false, toggle: true, action: () => windowsTheme?.toggle() },
-        airplane: { title: tr("airplane"), glyph: "\ue539", drillDown: true,
-            detail: !radioPresent && quickTiles.state?.airplane === false ? tr("noRadio") : windowsDetail,
-            action: () => openWindowsPage("network-airplanemode") },
         refreshRate: { title: ColorSchemes.translate("displays.monitors"),
             glyph: "\ue30a", drillDown: true, detail: mainRate,
             action: keyboardFocus => popup.openPage("refreshRate", keyboardFocus) },
-        accessibility: { title: tr("accessibility"), glyph: "\ue92c", detail: tr("accessibilityTools"),
-            drillDown: true, action: keyboardFocus => popup.openPage("accessibility", keyboardFocus) },
+        onScreenKeyboard: { title: tr("onScreenKeyboard"), glyph: "\ue312",
+            detail: osk.changing ? tr("changing") : osk.ready ? powerState(osk.status === "On")
+                : osk.status ? unavailableDetail : tr("checking"),
+            active: osk.status === "On", toggle: true, enabled: osk.ready && !osk.changing,
+            action: () => osk.request(true) },
         audio: { title: tr("audioLevels") },
         media: { title: tr("mediaCard") }
     })
@@ -939,24 +1040,6 @@ Item {
 
     function powerState(on: bool): string {
         return ColorSchemes.translate(on ? "common.powerOn" : "common.powerOff")
-    }
-
-    function toolState(name: string): string {
-        return quickTiles.state?.tools?.[name] ?? ""
-    }
-
-    function toolReady(name: string): bool {
-        return ["On", "Off"].includes(toolState(name))
-    }
-
-    function toolDetail(name: string): string {
-        const state = toolState(name)
-        return toolReady(name) ? powerState(state === "On") : state ? unavailableDetail : tr("checking")
-    }
-
-    function toggleTool(name: string) {
-        if (toolReady(name))
-            quickTiles.act("Tools", toolState(name) === "On" ? "Off" : "On", name)
     }
 
     function tileFeedback(operation: var): string {
@@ -1121,7 +1204,8 @@ Item {
     WifiNetworks {
         id: wifi
         // Keep the same WLAN session when returning from a network subpage.
-        watching: popup.visible && ["network", "wifi", "vpn", "hotspot"].includes(popup.page)
+        watching: popup.visible && (["network", "wifi", "vpn", "hotspot"].includes(popup.page)
+            || (popup.mainPage && center.quickCards.some(card => card.id === "wifi")))
 
         // YASB starts a scan when watching begins. Reuse it only within this live session.
         property double scanStartedAt: 0
@@ -1157,7 +1241,10 @@ Item {
     Loader {
         id: focusService
         active: center.quickCards.some(card => card.id === "focus") || popup.page === "focus"
-        sourceComponent: DoNotDisturb {}
+        sourceComponent: DoNotDisturb {
+            Component.onCompleted: CardPreferences.rememberFocus(status)
+            onStatusChanged: CardPreferences.rememberFocus(status)
+        }
     }
     readonly property DoNotDisturb dnd: focusService.item as DoNotDisturb
     Loader {
@@ -1272,11 +1359,47 @@ Item {
                 return ["Connectivity", "-Features", "hotspot,vpn"]
             if (popup.page === "hotspot" || popup.page === "vpn")
                 return ["Connectivity", "-Features", popup.page]
-            if (popup.page === "accessibility")
-                return ["Tools"]
-            return popup.mainPage && !center.radioPresent && center.quickCards.some(card => card.id === "airplane")
-                ? ["Connectivity", "-Features", "airplane"] : []
+            return popup.mainPage && !center.bluetooth?.radioOn && center.quickCards.some(card => card.id === "bluetooth")
+                ? ["Connectivity", "-Features", "bluetoothPresent"] : []
         }
+    }
+
+    Process {
+        id: osk
+        property string status: ""
+        property bool changing: false
+        property bool queued: false
+        readonly property bool ready: status === "On" || status === "Off"
+        format: "json"
+        timeout: 7000
+        function request(toggle: bool) {
+            if (running) {
+                if (toggle && !changing)
+                    queued = true
+                return
+            }
+            changing = toggle
+            command = [...center.quickTileCommand, "Keyboard", ...(toggle ? ["-Action", "Toggle"] : [])]
+            run()
+        }
+        function finish(value: string) {
+            status = value
+            changing = false
+            if (queued) {
+                queued = false
+                Qt.callLater(() => request(true))
+            }
+        }
+        onFinished: finish(data?.state ?? "Unavailable")
+        onFailed: finish("Unavailable")
+    }
+    Timer {
+        interval: 3000
+        repeat: true
+        triggeredOnStart: true
+        running: popup.visible && !popup.closing && popup.mainPage
+            && center.quickCards.some(card => card.id === "onScreenKeyboard")
+        onTriggered: osk.request(false)
     }
 
     NightLightService { id: nightLight }
@@ -1291,6 +1414,13 @@ Item {
     Hotkey {
         keys: center.settings.hotkey
         onActivated: center.togglePopup()
+    }
+
+    // YASB registers global shortcuts only under a loaded widget.
+    Hotkey {
+        keys: ColorSchemes.shortcutCapture ? "" : ColorSchemes.savedShortcuts.showKeys
+        screen: "cursor"
+        onActivated: ShowKeys.toggle(center.bar)
     }
 
     Connections {
@@ -1451,7 +1581,7 @@ Item {
             + Math.min(center.Screen.height, center.Screen.desktopAvailableHeight) - 8
         readonly property bool displayPage: page === "refreshRate"
         readonly property bool monitorPage: visible && displayPage
-        readonly property bool networkDetail: ["wifi", "vpn", "hotspot"].includes(page)
+        readonly property bool networkDetail: ["vpn", "hotspot"].includes(page)
         readonly property string parentPage: networkDetail ? "network" : page === "projection" ? "refreshRate"
             : page === "batteryHistory" ? "energy" : "controls"
         readonly property bool wantsBrightness: visible && mainPage && center.brightnessEnabled
@@ -1463,6 +1593,10 @@ Item {
         readonly property bool displayLocked: (displayPage || page === "projection")
             && (Displays.DisplaysState.switchRunning || Displays.DisplaysState.pending !== null)
         readonly property bool showBluetooth: visible && page === "bluetooth"
+        // BluetoothMonitor only clears busy on radio updates while watching.
+        readonly property bool watchBluetooth: visible && (page === "bluetooth"
+            || (mainPage && center.quickCards.some(card => card.id === "bluetooth")))
+        onWatchBluetoothChanged: BluetoothState.watch(center, watchBluetooth)
         readonly property bool showEnergy: visible && page === "energy"
         readonly property bool showPlan: visible && mainPage && center.quickCards.some(card => card.id === "energy")
         onShowPlanChanged: if (showPlan) center.refreshPlansForView()
@@ -1487,8 +1621,6 @@ Item {
 
         function openPage(next: string, keyboardFocus: bool) {
             page = next
-            if (next !== "wifi")
-                center.wifiPasswordSsid = ""
             if (!mainPage)
                 view?.backButton.forceActiveFocus(keyboardFocus ? Qt.TabFocusReason : Qt.OtherFocusReason)
             if (next === "projection" || displayPage)
@@ -1526,6 +1658,7 @@ Item {
         enter: NumberAnimation { target: popup; property: "reveal"; to: 1; duration: center.settings.popupOpenDuration; easing.type: Easing.OutCubic }
         exit: NumberAnimation { target: popup; property: "reveal"; to: 0; duration: center.settings.popupCloseDuration; easing.type: Easing.InCubic }
         onPageChanged: {
+            center.wifiPasswordSsid = ""
             closeMenus()
             nativeLaunchFailed = false
             if (view)
@@ -1534,7 +1667,6 @@ Item {
         onShowBluetoothChanged: {
             if (!showBluetooth && center.pairing?.owner === center)
                 center.pairing.cancel()
-            BluetoothState.watch(center, showBluetooth)
             if (!showBluetooth) {
                 bluetoothSearched = false
                 if (center.pairing && !center.pairing.active)
@@ -1713,7 +1845,6 @@ Item {
                                     rightSide: index % 2 === 1
                                     paired: rightSide || index + 1 < center.quickCards.length
                                     Layout.columnSpan: paired ? 1 : 2
-                                    connected: highlighted && (modelData.id === "network" || modelData.id === "bluetooth")
                                     Layout.minimumHeight: center.settings.tileHeight
                                     Layout.maximumHeight: center.settings.tileHeight
                                     heading: card.title
@@ -1721,10 +1852,12 @@ Item {
                                     detail: card.detail
                                     glyph: card.glyph
                                     highlighted: card.active ?? false
-                                    drillDown: card.drillDown ?? ["bluetooth", "energy", "focus", "capture"].includes(modelData.id)
+                                    split: card.split ?? false
+                                    drillDown: card.drillDown ?? (modelData.id === "energy")
                                     toggleable: card.toggle ?? false
                                     available: card.enabled ?? true
                                     onTriggered: keyboardFocus => card.action(keyboardFocus)
+                                    onDetailsRequested: keyboardFocus => popup.openPage(modelData.id, keyboardFocus)
                                 }
                             }
                         }
@@ -1946,7 +2079,6 @@ Item {
                                                  }
                                              }
                                              Rectangle {
-                                                 id: positionDot
                                                  x: Math.max(0, Math.min(mediaProgress.width - width,
                                                      mediaProgress.width * mediaProgress.fraction - width / 2))
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -1974,6 +2106,9 @@ Item {
                         visible: !popup.mainPage
                         ToneButton {
                             id: pageBack
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            glyphSize: 19
                             enabled: !popup.displayLocked
                             glyph: "\ue5c4"
                             hint: center.tr("back")
@@ -1988,7 +2123,18 @@ Item {
                             Accessible.role: Accessible.Heading
                         }
                         ToneButton {
+                            visible: popup.page === "devices"
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            glyph: "\ue5d5"
+                            hint: ColorSchemes.translate("bluetooth.refresh")
+                            enabled: !logitech.loading
+                            onClicked: logitech.refresh()
+                        }
+                        ToneButton {
                             visible: popup.displayPage
+                            implicitWidth: 32
+                            implicitHeight: 32
                             enabled: !Displays.DisplaysState.busy && !popup.displayLocked
                             glyph: "\ue5d5"
                             hint: center.tr("refreshDisplays")
@@ -2000,6 +2146,8 @@ Item {
                         }
                         ToneButton {
                             visible: popup.page === "wifi" && wifi.available && wifi.enabled
+                            implicitWidth: 32
+                            implicitHeight: 32
                             enabled: !wifi.scanning && !wifi.connecting
                             glyph: "\ue5d5"
                             hint: center.tr("refreshNetworks")
@@ -2009,7 +2157,9 @@ Item {
                             visible: popup.showBluetooth && !!center.bluetooth?.radioOn
                             enabled: popup.showBluetooth && !BluetoothState.working
                             glyph: "\ue5d5"
-                            text: ColorSchemes.translate("bluetooth.refresh")
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            Accessible.name: ColorSchemes.translate("bluetooth.refresh")
                             hint: ColorSchemes.translate("bluetooth.scanForNearbyDevices")
                             onClicked: {
                                 popup.bluetoothSearched = true
@@ -2025,13 +2175,14 @@ Item {
                         visible: active
                         focus: active
                         sourceComponent: ColumnLayout {
-                        spacing: 5
+                        spacing: center.settings.rowGap
 
                         DetailRow {
                             text: ColorSchemes.translate("common.bluetooth")
                             detail: ColorSchemes.translate(center.bluetooth.radioOn ? "common.powerOn" : "common.powerOff")
                             glyph: center.settings.icons.bluetooth
                             selected: center.bluetooth.radioOn
+                            showSwitch: true
                             enabled: !BluetoothState.working
                             Accessible.role: Accessible.CheckBox
                             Accessible.checked: center.bluetooth.radioOn
@@ -2076,14 +2227,29 @@ Item {
                                 pairing: center.pairing
                             }
                         }
-                        PageNote {
-                            visible: center.bluetooth.radioOn && !center.pairing.active && center.bluetooth.devices.count > 0
-                            text: ColorSchemes.translate("bluetooth.savedGroup")
-                            Accessible.role: Accessible.Heading
-                        }
                         Repeater {
                             model: popup.showBluetooth && center.bluetooth.radioOn && !center.pairing.active ? center.bluetooth.devices : null
-                            delegate: BluetoothDevice {}
+                            delegate: ColumnLayout {
+                                required property int index
+                                required property var model
+                                Layout.fillWidth: true
+                                spacing: center.settings.rowGap
+                                PageNote {
+                                    visible: parent.index === 0 || parent.index === center.bluetooth.connected.length
+                                    text: ColorSchemes.translate(parent.model.connected ? "bluetooth.connectedDevices" : "bluetooth.savedGroup")
+                                    Accessible.role: Accessible.Heading
+                                }
+                                BluetoothDevice {
+                                    address: parent.model.address
+                                    name: parent.model.name
+                                    kind: parent.model.kind
+                                    connected: parent.model.connected
+                                    known: parent.model.known
+                                    battery: parent.model.battery
+                                    profiles: parent.model.profiles
+                                    canConnect: parent.model.canConnect
+                                }
+                            }
                         }
                         PageNote {
                             visible: center.bluetooth.radioOn && !center.pairing.active
@@ -2102,9 +2268,9 @@ Item {
                             text: center.bluetooth.busy ? ColorSchemes.translate(popup.bluetoothSearched ? "common.searching" : "bluetooth.loadingDevices")
                                 : ColorSchemes.translate(popup.bluetoothSearched ? "bluetooth.noNearbyDevicesFound" : "bluetooth.useRefreshToFindNearby")
                         }
-                        ToneButton {
+                        DetailRow {
                             id: bluetoothSettingsButton
-
+                            footer: true
                             visible: !center.pairing.active
                             Layout.fillWidth: true
                             Layout.topMargin: 3
@@ -2115,29 +2281,6 @@ Item {
                                     popup.revealControl(bluetoothSettingsButton)
                             }
 
-                            contentItem: Item {
-                                implicitWidth: bluetoothSettingsLabel.implicitWidth
-
-                                RowLayout {
-                                    id: bluetoothSettingsLabel
-
-                                    anchors.centerIn: parent
-                                    width: Math.min(implicitWidth, parent.width)
-                                    spacing: 5
-
-                                    PanelText {
-                                        Layout.minimumWidth: 0
-                                        Layout.fillWidth: true
-                                        text: bluetoothSettingsButton.text
-                                        elide: Text.ElideRight
-                                    }
-                                    Glyph {
-                                        text: "\ue89e"
-                                        font.pixelSize: 13
-                                        Accessible.ignored: true
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -2146,7 +2289,7 @@ Item {
                     DetailPage {
                         active: popup.page === "network"
                         sourceComponent: ColumnLayout {
-                            spacing: 6
+                            spacing: center.settings.rowGap
 
                             DetailRow {
                                 text: center.tr("ethernet")
@@ -2176,6 +2319,7 @@ Item {
                             }
                             DetailRow {
                                 text: center.tr("networkInternet")
+                                footer: true
                                 glyph: center.settings.icons.settings
                                 externalAction: true
                                 onClicked: center.openWindowsPage("network-status")
@@ -2191,7 +2335,7 @@ Item {
                     DetailPage {
                         active: popup.page === "wifi"
                         sourceComponent: ColumnLayout {
-                            spacing: 5
+                            spacing: center.settings.rowGap
 
                             DetailRow {
                                 visible: wifi.available
@@ -2199,6 +2343,8 @@ Item {
                                 detail: ColorSchemes.translate(wifi.enabled ? "common.powerOn" : "common.powerOff")
                                 glyph: center.settings.icons.wifi
                                 selected: wifi.enabled
+                                showSwitch: true
+                                Accessible.role: Accessible.CheckBox
                                 Accessible.checkable: true
                                 Accessible.checked: wifi.enabled
                                 onClicked: wifi.setEnabled(!wifi.enabled)
@@ -2213,16 +2359,29 @@ Item {
                             }
                              ListView {
                                 id: networks
+                                // Delegates are recycled; keep edits only for this page and SSID.
+                                readonly property var draft: center.wifiPasswordSsid
+                                    ? { password: "", automatic: false, focusPending: true } : null
+                                onVisibleChanged: if (!visible) center.wifiPasswordSsid = ""
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: Math.min(contentHeight, 248)
+                                Layout.preferredHeight: Math.min(contentHeight, center.wifiPasswordSsid ? 360 : 248)
                                 visible: wifi.available && wifi.enabled && count > 0
                                 model: wifi.enabled ? wifi.networks : null
                                 clip: true
-                                spacing: 4
+                                spacing: center.settings.rowGap
                                 boundsBehavior: Flickable.StopAtBounds
                                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
 
-                                delegate: DetailRow {
+                                section.property: "connected"
+                                section.delegate: PageNote {
+                                    required property string section
+                                    width: networks.width
+                                    text: center.tr(section === "true" || section === "1" ? "wifiCurrent" : "wifiAvailable")
+                                    Accessible.role: Accessible.Heading
+                                }
+                                delegate: Column {
+                                    id: entry
+                                    required property int index
                                     required property string ssid
                                     required property int quality
                                     required property bool hidden
@@ -2230,80 +2389,148 @@ Item {
                                     required property bool known
                                     required property bool connected
                                     required property bool autoConnect
-                                     readonly property bool needsWindows: hidden || (secured && !known)
-                                     readonly property bool needsPassword: secured && !known && !hidden
-
-                                    width: ListView.view.width - 8
-                                    text: hidden ? center.tr("wifiHidden") : ssid
-                                    detail: `${connected ? ColorSchemes.translate("common.connected") + " · " : ""}`
-                                        + `${center.tr(secured ? "wifiSecured" : "wifiOpen")} · `
-                                        + ColorSchemes.translate("format.percent").arg(quality)
-                                    glyph: secured ? "\ue1d9" : center.settings.icons.wifi
-                                    selected: connected
-                                     enabled: !wifi.connecting
-                                     Accessible.description: center.tr(connected ? "wifiDisconnect"
-                                         : needsPassword ? "wifiPassword" : needsWindows ? "wifiWindowsHint" : "wifiConnect")
-                                    onActiveFocusChanged: {
-                                        if (activeFocus)
-                                            networks.positionViewAtIndex(index, ListView.Contain)
+                                    readonly property bool needsPassword: secured && !known && !hidden && !connected
+                                    readonly property bool expanded: needsPassword && ssid !== "" && center.wifiPasswordSsid === ssid
+                                    width: ListView.view.width
+                                    DetailRow {
+                                        width: entry.width
+                                        visible: !entry.expanded
+                                        text: entry.hidden ? center.tr("wifiHidden") : entry.ssid
+                                        detail: `${entry.connected ? ColorSchemes.translate("common.connected") + " · " : ""}`
+                                            + `${center.tr(entry.secured ? "wifiSecured" : "wifiOpen")} · `
+                                            + ColorSchemes.translate("format.percent").arg(entry.quality)
+                                        glyph: center.settings.icons.wifi
+                                        selected: entry.connected
+                                        actionLabel: entry.connected ? center.tr("wifiDisconnect") : ""
+                                        drillDown: !entry.secured && !entry.connected
+                                        accessory: entry.secured && !entry.connected ? lockIcon : null
+                                        Component {
+                                            id: lockIcon
+                                            Glyph { text: "\ue897"; Accessible.ignored: true }
+                                        }
+                                        enabled: !wifi.connecting
+                                        Accessible.description: center.tr(entry.connected ? "wifiDisconnect"
+                                            : entry.needsPassword ? "wifiPassword" : entry.hidden ? "wifiWindowsHint" : "wifiConnect")
+                                        onActiveFocusChanged: if (activeFocus) networks.positionViewAtIndex(entry.index, ListView.Contain)
+                                        onClicked: {
+                                            center.wifiPasswordSsid = entry.needsPassword ? entry.ssid : ""
+                                            if (entry.connected)
+                                                wifi.disconnectNetwork()
+                                            else if (entry.hidden)
+                                                center.openWindowsNetworks()
+                                            else if (!entry.needsPassword)
+                                                wifi.connectTo(entry.ssid, "", entry.known && entry.autoConnect)
+                                        }
                                     }
-                                    required property int index
-                                    onClicked: {
-                                         if (connected)
-                                             wifi.disconnectNetwork()
-                                         else if (needsPassword)
-                                             center.beginWifiPassword(ssid)
-                                         else if (needsWindows)
-                                             center.openWindowsNetworks()
-                                        else
-                                            wifi.connectTo(ssid, "", known && autoConnect)
+                                    Loader {
+                                        width: entry.width
+                                        active: entry.expanded
+                                        visible: active
+                                        sourceComponent: passwordForm
+                                        onLoaded: {
+                                            if (!networks.draft?.focusPending)
+                                                return
+                                            networks.draft.focusPending = false
+                                            item.focusPassword()
+                                            Qt.callLater(() => {
+                                                if (entry?.expanded)
+                                                    networks.positionViewAtIndex(entry.index, ListView.Contain)
+                                            })
+                                        }
                                     }
+                                }
+                            }
+                            Component {
+                                id: passwordForm
+                                Pane {
+                                 id: form
+                                 property bool reveal: false
+                                 function focusPassword() { wifiPasswordField.forceActiveFocus() }
+                                 function submit() {
+                                     if (!wifi.connecting && wifi.enabled && center.wifiPasswordSsid && wifiPasswordField.text) {
+                                         wifi.connectTo(center.wifiPasswordSsid, wifiPasswordField.text, automatic.checked)
+                                         center.wifiPasswordSsid = ""
+                                     }
                                  }
-                             }
-                             ColumnLayout {
-                                 visible: center.wifiPasswordSsid !== ""
-                                 Layout.fillWidth: true
-                                 spacing: 5
-
+                                 padding: 12
+                                 background: Rectangle {
+                                     radius: center.settings.rowRadius
+                                     color: center.tileIdleFill
+                                 }
+                                 contentItem: ColumnLayout {
+                                 spacing: center.settings.contentGap
+                                 PanelText {
+                                     Layout.fillWidth: true
+                                     text: center.wifiPasswordSsid
+                                     textFormat: Text.PlainText
+                                     font: center.settings.popupTitleFont
+                                     elide: Text.ElideRight
+                                 }
                                  TextField {
                                      id: wifiPasswordField
                                      Layout.fillWidth: true
-                                     implicitHeight: 38
+                                     implicitHeight: 40
                                      leftPadding: 11
-                                     rightPadding: 11
+                                     rightPadding: 46
                                      maximumLength: 256
                                      font: center.settings.popupFont
                                      color: center.settings.popupTextColor
                                      placeholderText: center.tr("wifiPassword")
                                      placeholderTextColor: center.settings.popupSecondaryTextColor
-                                     echoMode: TextInput.Password
-                                     text: center.wifiPassword
+                                     echoMode: form.reveal ? TextInput.Normal : TextInput.Password
+                                     Component.onCompleted: text = networks.draft?.password ?? ""
+                                     onTextEdited: if (networks.draft) networks.draft.password = text
                                      selectByMouse: true
                                      Accessible.name: center.tr("wifiPassword")
-                                     onTextChanged: center.wifiPassword = text
-                                     onAccepted: center.connectWifiPassword()
+                                     onAccepted: form.submit()
+                                     ToneButton {
+                                         anchors.right: parent.right
+                                         anchors.rightMargin: 4
+                                         implicitWidth: 32
+                                         implicitHeight: 32
+                                         anchors.verticalCenter: parent.verticalCenter
+                                         glyph: form.reveal ? "\ue8f5" : "\ue8f4"
+                                         hint: center.tr(form.reveal ? "hidePassword" : "showPassword")
+                                         onClicked: form.reveal = !form.reveal
+                                     }
                                      background: Rectangle {
-                                         radius: 11
-                                         color: center.settings.popupCardColor
+                                         radius: 10
+                                         color: center.settings.popupColor
                                          border.width: wifiPasswordField.activeFocus ? 1 : 0
                                          border.color: center.settings.accentColor
+                                     }
+                                 }
+                                 PanelSwitch {
+                                     id: automatic
+                                     theme: center.theme
+                                     Component.onCompleted: checked = networks.draft?.automatic ?? false
+                                     onToggled: if (networks.draft) networks.draft.automatic = checked
+                                     Layout.fillWidth: true
+                                     Accessible.name: center.tr("wifiAutomatic")
+                                     contentItem: PanelText {
+                                         leftPadding: automatic.implicitIndicatorWidth + 9
+                                         verticalAlignment: Text.AlignVCenter
+                                         text: center.tr("wifiAutomatic")
                                      }
                                  }
                                  RowLayout {
                                      Layout.fillWidth: true
                                      ToneButton {
-                                         settings: center.settings
-                                         text: center.tr("wifiConnect")
-                                         enabled: wifiPasswordField.text !== "" && !wifi.connecting
-                                         onClicked: center.connectWifiPassword()
-                                     }
-                                     ToneButton {
-                                         settings: center.settings
+                                         Layout.fillWidth: true
                                          text: ColorSchemes.translate("common.cancel")
                                          onClicked: center.wifiPasswordSsid = ""
                                      }
+                                     ToneButton {
+                                         Layout.fillWidth: true
+                                         selected: true
+                                         text: center.tr("wifiConnect")
+                                         enabled: wifiPasswordField.text !== "" && !wifi.connecting
+                                         onClicked: form.submit()
+                                     }
+                                 }
                                  }
                              }
+                            }
                              DetailRow {
                                  visible: wifi.error === "accessDenied"
                                 text: center.tr("locationSettings")
@@ -2321,12 +2548,13 @@ Item {
                     DetailPage {
                         active: popup.page === "focus"
                         sourceComponent: ColumnLayout {
-                            spacing: 5
+                            spacing: center.settings.rowGap
                             Repeater {
                                 model: center.focusModes
                                 delegate: DetailRow {
                                     required property var modelData
                                     text: modelData.label
+                                    glyph: "\ue644"
                                     selected: center.dnd?.status === modelData.id
                                     enabled: !!center.dnd?.available
                                     Accessible.role: Accessible.RadioButton
@@ -2350,7 +2578,7 @@ Item {
                         active: popup.page === "projection"
                         sourceComponent: ColumnLayout {
                             id: projectionPage
-                            spacing: 5
+                            spacing: center.settings.rowGap
                             readonly property bool pending: Displays.DisplaysState.pending?.id === "projection"
 
                             PageNote {
@@ -2383,6 +2611,7 @@ Item {
                                 delegate: DetailRow {
                                     required property var modelData
                                     text: modelData.label
+                                    glyph: ({ pc: "\ue31e", clone: "\ue3e0", extend: "\ue30a", second: "\ue30c" })[modelData.id]
                                     enabled: center.monitors.length > 1 && Displays.DisplaysState.canChange
                                     selected: (modelData.id === "clone" || modelData.id === "extend")
                                         && modelData.id === DisplayLogic.current(Displays.DisplaysState.state)
@@ -2420,68 +2649,7 @@ Item {
                         sourceComponent: CardEditor {
                             settings: center.settings
                             cards: center.cards
-                            activeColor: center.tonal(center.settings.popupCardColor, center.settings.accentColor, 0.09)
-                        }
-                    }
-
-                    DetailPage {
-                        active: popup.page === "accessibility"
-                        sourceComponent: ColumnLayout {
-                            spacing: 6
-                            Repeater {
-                                model: [
-                                    { id: "Magnifier", title: "magnifier", glyph: "\ue8ff", settings: "easeofaccess-magnifier" },
-                                    { id: "Narrator", title: "narrator", glyph: "\ue050", settings: "easeofaccess-narrator" },
-                                    { id: "Keyboard", title: "onScreenKeyboard", glyph: "\ue312", settings: "easeofaccess-keyboard" }
-                                ]
-                                delegate: DetailRow {
-                                    id: toolRow
-                                    required property var modelData
-                                    readonly property string reportedState: center.toolState(modelData.id)
-                                    readonly property bool fallback: reportedState === "Unknown" || reportedState === "Unavailable"
-                                        || (quickTiles.feedbackSource === "Tools" && quickTiles.feedbackTarget === modelData.id
-                                            && !!quickTiles.feedback?.error)
-                                    text: center.tr(modelData.title)
-                                    detail: center.toolDetail(modelData.id)
-                                    glyph: modelData.glyph
-                                    selected: reportedState === "On"
-                                    enabled: !quickTiles.running && (center.toolReady(modelData.id) || fallback)
-                                    externalAction: fallback
-                                    Accessible.role: fallback ? Accessible.Button : Accessible.CheckBox
-                                    Accessible.checked: selected
-                                    onClicked: {
-                                        if (fallback)
-                                            center.openWindowsPage(modelData.settings)
-                                        else
-                                            center.toggleTool(modelData.id)
-                                    }
-                                    onActiveFocusChanged: { if (activeFocus) popup.revealControl(toolRow) }
-                                }
-                            }
-                            PageNote {
-                                visible: quickTiles.feedbackSource === "Tools" && !!quickTiles.feedback
-                                text: center.tileFeedback(quickTiles.feedback)
-                                color: quickTiles.feedback?.error ? center.settings.errorColor : center.settings.popupSecondaryTextColor
-                                Accessible.role: Accessible.StaticText
-                                Accessible.name: text
-                            }
-                            DetailRow {
-                                text: center.tr("colorFilters")
-                                glyph: "\ue3b7"
-                                externalAction: true
-                                onClicked: center.openWindowsPage("easeofaccess-colorfilter")
-                            }
-                            DetailRow {
-                                text: center.tr("textSize")
-                                glyph: "\ue245"
-                                externalAction: true
-                                onClicked: center.openWindowsPage("easeofaccess-display")
-                            }
-                            PageNote {
-                                visible: popup.nativeLaunchFailed
-                                text: center.tr("windowsLaunchFailed")
-                                color: center.settings.errorColor
-                            }
+                            activeColor: center.switchRowFill
                         }
                     }
 
@@ -2489,7 +2657,7 @@ Item {
                         active: popup.page === "hotspot" || popup.page === "vpn"
                         sourceComponent: ColumnLayout {
                             id: connectionPage
-                            spacing: 6
+                            spacing: center.settings.rowGap
                             readonly property bool hotspotPage: popup.page === "hotspot"
                             readonly property bool showFeedback: !!quickTiles.feedback
                                 && quickTiles.feedbackSource === (hotspotPage ? "Hotspot" : "Vpn")
@@ -2510,6 +2678,7 @@ Item {
                                 glyph: "\ue1e2"
                                 selected: center.hotspotOn
                                 enabled: !quickTiles.running
+                                showSwitch: true
                                 Accessible.role: Accessible.CheckBox
                                 Accessible.checked: selected
                                 onClicked: quickTiles.act("Hotspot", selected ? "Off" : "On", "")
@@ -2519,10 +2688,22 @@ Item {
                                 text: center.vpnState?.partial ? center.tr("vpnReadFailed") : center.vpnDetail
                             }
                             Repeater {
-                                model: popup.page === "vpn" ? center.vpnProfiles : []
-                                delegate: DetailRow {
-                                    id: vpnRow
+                                model: popup.page === "vpn" ? center.vpnProfiles.slice().sort((a, b) =>
+                                    Number(b.status === "Connected") - Number(a.status === "Connected")) : []
+                                delegate: ColumnLayout {
+                                    id: profile
                                     required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    spacing: center.settings.rowGap
+                                    PageNote {
+                                        visible: profile.index === 0 || profile.index === center.vpnConnectedCount
+                                        text: profile.modelData.status === "Connected" ? ColorSchemes.translate("common.connected") : center.tr("vpnOther")
+                                        Accessible.role: Accessible.Heading
+                                    }
+                                    DetailRow {
+                                    id: vpnRow
+                                    readonly property var modelData: profile.modelData
                                     readonly property bool disconnected: modelData.status === "Disconnected"
                                     text: modelData.name
                                     detail: (selected ? ColorSchemes.translate("common.connected")
@@ -2535,6 +2716,7 @@ Item {
                                     Accessible.name: `${actionLabel}: ${text}, ${detail}`
                                     onClicked: quickTiles.act("Vpn", selected ? "Disconnect" : "Connect", modelData.id)
                                     onActiveFocusChanged: { if (activeFocus) popup.revealControl(vpnRow) }
+                                    }
                                 }
                             }
                             PageNote {
@@ -2561,7 +2743,7 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: popup.displayPage
-                        spacing: 6
+                        spacing: center.settings.rowGap
 
                         PageNote {
                             id: modePrompt
@@ -2624,20 +2806,11 @@ Item {
                     DetailPage {
                         active: popup.visible && popup.page === "devices"
                         sourceComponent: ColumnLayout {
-                            spacing: 6
+                            spacing: center.settings.rowGap
                             Component.onCompleted: logitech.refresh()
-                            RowLayout {
-                                PanelText {
-                                    Layout.fillWidth: true
-                                    text: center.tr("logitech")
-                                    font: center.settings.popupTitleFont
-                                }
-                                ToneButton {
-                                    glyph: "\ue5d5"
-                                    text: ColorSchemes.translate("bluetooth.refresh")
-                                    enabled: !logitech.loading
-                                    onClicked: logitech.refresh()
-                                }
+                            PageNote {
+                                text: center.tr("logitech")
+                                Accessible.role: Accessible.Heading
                             }
                             LoadingLine {
                                 Layout.fillWidth: true
@@ -2653,6 +2826,7 @@ Item {
                                 model: logitech.devices
                                 delegate: Rectangle {
                                     id: peripheral
+                                    required property string kind
                                     required property string name
                                     required property string connection
                                     required property bool online
@@ -2669,14 +2843,19 @@ Item {
                                         : full ? center.tr("full") : level ? center.tr(level)
                                         : charging ? center.tr("chargingOnly") : ColorSchemes.translate("common.unavailable")
                                     Layout.fillWidth: true
-                                    implicitHeight: info.implicitHeight + 20
-                                    radius: 14
-                                    color: center.settings.popupCardColor
+                                    implicitHeight: Math.max(center.settings.rowHeight, info.implicitHeight + 20)
+                                    radius: center.settings.rowRadius
+                                    color: online ? center.tileIdleFill : center.subtleFill
                                     RowLayout {
                                         id: info
                                         anchors.fill: parent
                                         anchors.margins: 10
                                         spacing: 8
+                                        Glyph {
+                                            text: peripheral.kind === "keyboard" ? "\ue312" : peripheral.kind === "mouse" ? "\ue323" : "\ue337"
+                                            font.pixelSize: 21
+                                            Accessible.ignored: true
+                                        }
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             spacing: 2
@@ -2713,8 +2892,10 @@ Item {
                             BatteryHistory { id: history }
                             RowLayout {
                                 Repeater {
-                                    model: [24, 168]
-                                    delegate: ToneButton {
+                                model: [24, 168]
+                                delegate: ToneButton {
+                                    implicitHeight: 37
+                                    restRadius: 12
                                         required property int modelData
                                         Layout.fillWidth: true
                                         text: modelData === 24 ? ColorSchemes.translate("format.hours").arg(24)
@@ -2738,7 +2919,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: chart.samples.length > 0
                                 implicitHeight: plot.implicitHeight + 24
-                                radius: 16
+                                radius: center.settings.rowRadius
                                 color: center.settings.popupCardColor
                                 ColumnLayout {
                                     id: plot
@@ -2900,18 +3081,8 @@ Item {
                                     interval: 1800
                                     onTriggered: saver.unconfirmed = true
                                 }
-                                accessory: service ? saverSwitch : null
-                                Component {
-                                    id: saverSwitch
-                                    PanelSwitch {
-                                        theme: center.theme
-                                        checkable: false
-                                        checked: saver.active
-                                        focusPolicy: Qt.NoFocus
-                                        Accessible.ignored: true
-                                        onClicked: saver.click()
-                                    }
-                                }
+                                selected: active
+                                showSwitch: !!service
                             }
                             PageNote {
                                 visible: saver.unconfirmed
@@ -3058,16 +3229,18 @@ Item {
                 id: selectorMenu
                 required property var service
                 required property AudioWheelLevel wheel
+                readonly property var endpoints: selectorMenu.service?.devices ?? []
                 Instantiator {
-                    model: popup.visible ? selectorMenu.service?.devices ?? [] : []
+                    model: selectorMenu.endpoints.length
                     delegate: MenuOption {
-                        required property var modelData
-                        text: modelData.name
-                        current: modelData.current
+                        required property int index
+                        readonly property var endpoint: selectorMenu.endpoints[index]
+                        text: endpoint?.name ?? ""
+                        current: endpoint?.current ?? false
                         onTriggered: {
-                            if (!modelData.current) {
+                            if (endpoint && !endpoint.current) {
                                 selectorMenu.wheel.reset()
-                                selectorMenu.service?.setDevice(modelData.id)
+                                selectorMenu.service?.setDevice(endpoint.id)
                             }
                         }
                     }

@@ -51,6 +51,13 @@ QtObject {
     }
     property var accentPreview: null
 
+    function headerActionFill(theme: var, active: bool): color {
+        if (active)
+            return theme.colors.controlHover
+        const card = Qt.tint(theme.popup.background, Qt.alpha(theme.colors.accent, 0.09))
+        return Qt.tint(card, Qt.alpha(theme.colors.accent, 0.13))
+    }
+
     function accentName(scheme) {
         if (catppuccinColors[scheme.key])
             return options.catppuccinAccents[scheme.key]
@@ -243,7 +250,7 @@ QtObject {
         { timeout: 10000, label: "appearance.notificationPreviewLong" }
     ]
     readonly property var shortcutDefaults: ({
-        launcher: "alt+space", gallery: "ctrl+alt+w", clipboard: "alt+shift+v", panelScreen: "primary"
+        launcher: "alt+space", gallery: "ctrl+alt+w", clipboard: "alt+shift+v", showKeys: "", panelScreen: "primary"
     })
     property Item shortcutCapture: null
     readonly property var initialOptions: FileStore.exists(legacyPreferencePath) ? {} : ({
@@ -419,6 +426,8 @@ QtObject {
             wallpaperFolders: normalizeWallpaperFolders(Array.isArray(saved.wallpaperFolders)
                 ? saved.wallpaperFolders : [saved.wallpaperFolder]),
             shortcuts: shortcutOptions(saved.shortcuts),
+            keyDisplayTime: Number.isInteger(saved.keyDisplayTime) ? Math.max(500, Math.min(5000, saved.keyDisplayTime)) : 2000,
+            keyPlacement: ["top", "center", "bottom"].includes(saved.keyPlacement) ? saved.keyPlacement : "bottom",
             hideEmptyWorkspaces: saved.hideEmptyWorkspaces === true,
             workspaceVirtualDesktops: saved.workspaceVirtualDesktops === true
         }

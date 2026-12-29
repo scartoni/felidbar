@@ -3,6 +3,9 @@
     "version": 2,
     "date": "2026-12-23",
     "changes": [
+      "Preview and enable Show Keys by amnweb in Settings > Shortcuts. It is off by default and remembers your choice, shortcut, display time and position.",
+      "Keep Wi-Fi form edits while scrolling, improve Bluetooth and VPN controls, and toggle the on-screen keyboard directly from Control Center.",
+      "Keep the active window icon in place when hiding its title, preserve Settings across bar reloads, and improve popup headers, switches, tooltips and lyrics pinning.",
       "Position tooltips directly at each widget and release graphics when Komorebi menu hints close. Remove the permanent network highlight in Classic and keep 4 px gaps between separate pills around the system tray.",
       "Skip unnecessary Control Center quick tile checks during rapid navigation and closing. Keep periodic updates and immediate feedback after actions.",
       "Install widgets through YASB Addons and add their IDs in config.yaml. Organize previews and reorders configured widgets and can remove missing references without uninstalling addons.",

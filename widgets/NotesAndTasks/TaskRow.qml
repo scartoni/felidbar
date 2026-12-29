@@ -173,7 +173,7 @@ ItemDelegate {
                     text: "\ue5ca"
                     font.family: task.controller.theme.popup.iconFont.family
                     font.pixelSize: 15
-                    color: task.controller.settings.onAccentColor
+                    color: task.controller.settings.textOnAccentColor
                 }
             }
         }

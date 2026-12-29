@@ -349,7 +349,8 @@ Item {
         property int iconButtonSize: headerAction ? 29 : 30
         readonly property bool iconOnly: dots || symbol !== ""
         readonly property color ink: destructive ? notifications.theme.colors.critical
-            : selected || headerAction ? notifications.settings.accentInk : notifications.settings.popupTextColor
+            : headerAction ? notifications.theme.colors.accent
+            : selected ? notifications.settings.accentInk : notifications.settings.popupTextColor
 
         implicitWidth: iconOnly ? iconButtonSize : implicitContentWidth + leftPadding + rightPadding
         implicitHeight: iconOnly ? iconButtonSize : 36
@@ -372,9 +373,9 @@ Item {
 
         background: Rectangle {
             radius: action.down ? 9 : action.headerAction ? 12 : height / 2
-            color: action.down ? notifications.theme.colors.controlPressed
+            color: action.headerAction ? ColorSchemes.headerActionFill(notifications.theme, action.hovered || action.down)
+                : action.down ? notifications.theme.colors.controlPressed
                 : action.hovered ? notifications.settings.popupHoverColor
-                : action.headerAction ? notifications.settings.actionSurface
                 : action.selected ? Qt.tint(notifications.settings.popupColor, Qt.alpha(notifications.theme.colors.accent, 0.14))
                 : action.destructive ? Qt.tint(notifications.settings.popupCardColor, Qt.alpha(notifications.theme.colors.critical, 0.08))
                 : action.dots ? "transparent" : notifications.settings.popupCardColor
@@ -693,7 +694,6 @@ Item {
                         spacing: 4
 
                         PopupText {
-                            id: panelHeading
                             Layout.minimumWidth: 0
                             text: ColorSchemes.translate("common.notifications")
                             font: notifications.settings.popupTitleFont
@@ -739,16 +739,17 @@ Item {
                         spacing: 6
                         uniformCellSizes: true
 
-                        Switch {
+                        PanelSwitch {
                             id: dnd
+                            theme: notifications.theme
+                            trailing: true
+                            accentSurface: checked
 
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             implicitHeight: 38
                             leftPadding: 10
                             rightPadding: 10
-                            topPadding: 0
-                            bottomPadding: 0
                             enabled: center.doNotDisturbAvailable
                             checked: center.doNotDisturb
                             Accessible.name: ColorSchemes.translate("notifications.doNotDisturb")
@@ -760,48 +761,23 @@ Item {
                             readonly property color ink: checked ? notifications.theme.colors.textOnAccent
                                 : notifications.settings.popupTextColor
 
-                            indicator: Rectangle {
-                                x: dnd.width - dnd.rightPadding - width
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 34
-                                height: 22
-                                radius: height / 2
-                                color: dnd.checked ? Qt.tint(dnd.ink, Qt.alpha(notifications.theme.colors.accent, 0.18))
-                                    : notifications.settings.popupColor
-                                border.width: 1
-                                border.color: !dnd.enabled ? notifications.theme.colors.textDisabled
-                                    : dnd.checked ? "transparent" : notifications.settings.popupSecondaryTextColor
-
-                                Rectangle {
-                                    x: 3 + dnd.visualPosition * (parent.width - width - 6)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: dnd.checked ? 16 : 12
-                                    height: width
-                                    radius: width / 2
-                                    color: !dnd.enabled ? notifications.theme.colors.textDisabled
-                                        : dnd.checked ? Qt.tint(notifications.theme.colors.accent, Qt.alpha(notifications.settings.popupTextColor, 0.35))
-                                        : notifications.settings.popupSecondaryTextColor
-                                }
-                            }
-
                             background: Rectangle {
                                 radius: dnd.pressed ? 14 : height / 2
                                 color: dnd.checked ? notifications.theme.colors.accent
                                     : dnd.pressed ? notifications.theme.colors.controlPressed
                                     : dnd.hovered ? notifications.settings.popupHoverColor : notifications.settings.popupCardColor
-                                border.width: dnd.visualFocus ? 1 : 0
-                                border.color: dnd.ink
                             }
 
                             contentItem: PopupText {
-                                rightPadding: 40
+                                rightPadding: dnd.implicitIndicatorWidth + 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: ColorSchemes.translate("notifications.doNotDisturb")
                                 font: notifications.settings.appNameFont
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: 11
                                 elide: Text.ElideRight
                                 color: dnd.ink
                             }
-                            HoverHandler { enabled: dnd.enabled; cursorShape: Qt.PointingHandCursor }
                         }
 
                         Button {

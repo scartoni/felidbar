@@ -2,8 +2,6 @@ import QtQuick
 import Yasb.Themes
 
 QtObject {
-    id: hover
-
     required property Theme theme
     required property color baseColor
     required property bool hovered

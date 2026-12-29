@@ -15,7 +15,7 @@ ColumnLayout {
         id: field
 
         Layout.fillWidth: true
-        implicitHeight: 38
+        implicitHeight: 40
         leftPadding: 11
         rightPadding: 11
         maximumLength: 256
@@ -25,14 +25,14 @@ ColumnLayout {
         selectByMouse: true
         Accessible.name: placeholderText
         background: Rectangle {
-            radius: 11
+            radius: 10
             color: pairingPanel.settings.popupCardColor
             border.width: field.activeFocus ? 1 : 0
             border.color: pairingPanel.settings.accentColor
         }
     }
 
-    spacing: 5
+    spacing: pairingPanel.settings.controlGap
     readonly property string kind: pairing.prompt?.kind ?? ""
     readonly property bool answerNeeded: kind !== "" && !pairing.accepted
     readonly property bool enterPin: answerNeeded && kind === "ProvidePin"

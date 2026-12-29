@@ -110,6 +110,8 @@ Recurring events and meeting links are supported; local reminders remain separat
 
 Weather uses Open-Meteo, holidays use [Nager.Date](https://date.nager.at/), lyrics use LRCLIB with the track title and artist, and calendar feeds contact their configured provider. Some Windows controls and protected storage operations use PowerShell; Bluetooth pairing uses a local C# helper.
 
+**Settings → Shortcuts → Keystroke visualizer** integrates [Show Keys by amnweb](https://github.com/amnweb/yasb-addons/tree/main/widgets/amnweb/showkeys) ([MIT](integrations/ShowKeys/LICENSE)). It starts off and remembers your choice across restarts. While enabled, a local PowerShell reader displays shortcuts and special keys without saving or sending keystrokes. Preview works without enabling the reader.
+
 - Missing icons: install Material Symbols Rounded. For DPI clipping, reduce visible widgets or pinned tray icons.
 - Missing tray apps: run YASB as a regular user and refresh the tray from its menu. Alt + left-click pins/unpins.
 - Back up `%LOCALAPPDATA%\YASB\data\scartoni.felidbar\` and the `local.clipboardhistory` data folder before updates or repairs.

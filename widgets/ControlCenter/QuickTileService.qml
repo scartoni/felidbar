@@ -23,7 +23,6 @@ Process {
     }
     property string actingOn: ""
     property string feedbackSource: ""
-    property string feedbackTarget: ""
     property var feedback: null
     property var argumentsForJob: []
 
@@ -36,13 +35,11 @@ Process {
         if (running || !readKey)
             return
         let args = readArguments
-        if (!force && args[0] === "Connectivity") {
+        if (!force) {
             const missing = args[2].split(",").filter(name => !fresh(name))
             if (!missing.length)
                 return
             args = ["Connectivity", "-Features", missing.join(",")]
-        } else if (!force && fresh(args[0])) {
-            return
         }
         navigation.stop()
         refresh.stop()
@@ -59,13 +56,12 @@ Process {
         readAt = ({})
         feedback = null
         feedbackSource = feature
-        feedbackTarget = id
         // Actions return the updated state for their own page.
         readingGroup = readKey
         actingOn = feature
-        argumentsForJob = action ? [feature, "-Action", action] : [feature]
+        argumentsForJob = [feature, "-Action", action]
         if (id)
-            argumentsForJob = argumentsForJob.concat([feature === "Tools" ? "-Tool" : "-ProfileId", id])
+            argumentsForJob = argumentsForJob.concat(["-ProfileId", id])
         run()
     }
 
@@ -85,10 +81,6 @@ Process {
                 readAt[name] = valid ? now : 0
             }
         }
-        if (!networkRead && !actionFinished) {
-            const valid = ["Keyboard", "Magnifier", "Narrator"].every(name => ["On", "Off"].includes(result?.tools?.[name]))
-            readAt[readingGroup] = valid ? Date.now() : 0
-        }
         if (actionFinished) {
             feedback = result?.operation?.requested ? null : result?.operation ?? { error: "tileReadFailed" }
             if (!result) {
@@ -104,8 +96,6 @@ Process {
             for (const name of argumentsForJob[2].split(","))
                 next[name] = null
             state = next
-        } else if (!actionFinished) {
-            state = Object.assign({}, state, { tools: null })
         }
         if (readKey)
             refresh.restart()

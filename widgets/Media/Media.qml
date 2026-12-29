@@ -407,6 +407,7 @@ Item {
         property bool active: false
         property bool primary: false
         property bool utility: false
+        property color utilityInk: media.settings.popupSecondaryTextColor
         property int iconSize: primary ? media.settings.playIconSize : utility ? 24 : media.settings.controlIconSize
         property bool groupStart: false
         property bool groupEnd: false
@@ -457,7 +458,7 @@ Item {
                 : media.settings.popupIconFont.variableAxes
             font.pixelSize: button.iconSize
             color: button.primary ? media.settings.primaryGlyphColor
-                : button.utility && !button.active ? media.settings.popupSecondaryTextColor : media.settings.popupTextColor
+                : button.utility && !button.active ? button.utilityInk : media.settings.popupTextColor
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -566,44 +567,44 @@ Item {
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
+                    Layout.leftMargin: 12
+                    Layout.rightMargin: 12
                     Layout.topMargin: 15
                     visible: popup.showLyrics
                     implicitHeight: 46
                     z: 1
+                    onVisibleChanged: if (!visible) popup.pinned = false
 
                     Item {
                         id: panelHeading
-                        x: sourceButton.width
-                        width: parent.width - sourceButton.width
+                        anchors.left: sourceButton.right
+                        anchors.right: lyricsPin.left
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
                         height: parent.height
 
                         Column {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.horizontalCenterOffset: -sourceButton.width / 2
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - sourceButton.width - 12
+                            width: parent.width
                             spacing: 2
                             Text {
                                 width: parent.width
-                                horizontalAlignment: Text.AlignHCenter
                                 text: player.title || ColorSchemes.translate("media.unknownTitle")
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 font.family: media.settings.popupFont.family
                                 font.pixelSize: 17
-                                font.weight: Font.DemiBold
+                                font.weight: Font.Bold
                                 color: media.settings.popupTextColor
                             }
                             Text {
                                 visible: popup.showLyrics && text.length > 0
                                 width: parent.width
-                                horizontalAlignment: Text.AlignHCenter
                                 text: player.artist
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                font: media.settings.artistFont
+                                font.family: media.settings.artistFont.family
+                                font.pixelSize: 14
                                 color: media.settings.popupSecondaryTextColor
                             }
                         }
@@ -611,6 +612,7 @@ Item {
 
                     Button {
                         id: sourceButton
+                        y: 1
                         height: 34
                         width: height
                         padding: 0
@@ -646,6 +648,23 @@ Item {
                                 font.pixelSize: 23
                             }
                         }
+                    }
+
+                    PopupPinButton {
+                        id: lyricsPin
+                        panelWindow: popup
+                        anchors.right: parent.right
+                        y: sourceButton.y
+                        width: sourceButton.width
+                        height: sourceButton.height
+                        InternalToolTip {
+                            theme: media.theme
+                            requested: lyricsPin.hovered
+                            delay: 500
+                            text: lyricsPin.Accessible.name
+                        }
+                        buttonRadius: 13
+                        focusWidth: 2
                     }
                 }
                 Rectangle {
@@ -733,6 +752,7 @@ Item {
                     }
                     PlayerButton {
                         id: lyricsButton
+                        utilityInk: media.theme.colors.accent
                         anchors.right: parent.right
                         anchors.rightMargin: 11
                         y: 11
@@ -863,7 +883,6 @@ Item {
                             visible: lyrics.state === "ready"
 
                             Loader {
-                                id: lyricsView
                                 anchors.fill: parent
                                 active: lyrics.active && lyrics.state === "ready"
                                 sourceComponent: LyricsView {

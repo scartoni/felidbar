@@ -66,7 +66,7 @@ Item {
         background: Rectangle {
             radius: headerButton.down ? 12 : height / 2
             color: headerButton.selected ? root.settings.accent
-                : headerButton.hovered || headerButton.visualFocus ? root.settings.cardHoverColor : root.settings.cardColor
+                : ColorSchemes.headerActionFill(root.theme, headerButton.hovered || headerButton.down || headerButton.visualFocus)
             Behavior on radius { NumberAnimation { duration: 120 } }
         }
     }
