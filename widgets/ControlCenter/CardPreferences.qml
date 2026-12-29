@@ -7,7 +7,7 @@ import "../../layouts/scartoni.felidbar" as Addon
 QtObject {
     readonly property var standardTiles: ["network", "bluetooth", "darkMode", "energy", "focus", "nightLight",
         "capture", "refreshRate"]
-    readonly property var extraTiles: ["airplane", "accessibility"]
+    readonly property var extraTiles: ["airplane", "accessibility", "wifi"]
     readonly property var panels: ["audio", "media"]
     readonly property var defaults: [...standardTiles, ...extraTiles, ...panels]
     readonly property int tileLimit: 10
@@ -23,7 +23,7 @@ QtObject {
 
     function mergeTiles(saved: var): var {
         const groups = {
-            network: ["network", "ethernet", "wifi", "vpn", "hotspot"],
+            network: ["network", "ethernet", "vpn", "hotspot"],
             refreshRate: ["refreshRate", "hdr", "projection"],
             energy: ["energy", "batterySaver"]
         }

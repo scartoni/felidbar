@@ -516,6 +516,8 @@ var messages = {
     "controlCenter.wifiSecured": "Secured",
     "controlCenter.wifiOpen": "Open network",
     "controlCenter.wifiConnect": "Connect",
+    "controlCenter.wifiDisconnect": "Disconnect",
+    "controlCenter.wifiPassword": "Wi-Fi password",
     "controlCenter.wifiWindowsHint": "Choose the network in Windows to authenticate.",
     "controlCenter.windowsNetworks": "Open Windows networks",
     "controlCenter.refreshNetworks": "Refresh Wi-Fi networks",

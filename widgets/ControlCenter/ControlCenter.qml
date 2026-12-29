@@ -115,6 +115,19 @@ Item {
         return ColorSchemes.translate("controlCenter." + key)
     }
 
+    function beginWifiPassword(ssid: string) {
+        wifiPasswordSsid = ssid
+        wifiPassword = ""
+    }
+
+    function connectWifiPassword() {
+        if (wifiPasswordSsid === "" || wifiPassword === "" || wifi.connecting)
+            return
+        wifi.connectTo(wifiPasswordSsid, wifiPassword, false)
+        wifiPasswordSsid = ""
+        wifiPassword = ""
+    }
+
     function tonal(base: color, tint: color, amount: real): color {
         return Qt.tint(Qt.rgba(base.r, base.g, base.b, 1), Qt.alpha(tint, amount))
     }
@@ -811,6 +824,8 @@ Item {
     readonly property Settings settings: Settings {
         theme: center.theme
     }
+    property string wifiPasswordSsid: ""
+    property string wifiPassword: ""
     // Bring low-contrast tile surfaces forward while preserving palettes that already separate them.
     readonly property bool liftTileSurfaces: ((theme as Themes.FelidbarTheme)?.contrastRatio(settings.popupCardColor, surface.color) ?? 1.2) < 1.2
     readonly property color tileIdleFill: liftTileSurfaces
@@ -876,6 +891,12 @@ Item {
                 : network.primary.connectivity === "internet" ? networkName : tr("noInternet"),
             active: network.primary.connectivity === "internet", drillDown: true,
             action: keyboardFocus => popup.openPage("network", keyboardFocus) },
+        wifi: { title: tr("wiFi"), glyph: settings.icons.wifi,
+            detail: wifiLinked ? networkName
+                : !wifi.available ? (wifi.scanning ? tr("checking") : unavailableDetail)
+                : !wifi.enabled ? powerState(false) : wifi.scanning ? tr("wifiScanning") : tr("wifiOn"),
+            active: wifi.available && wifi.enabled, drillDown: true,
+            action: keyboardFocus => popup.openPage("wifi", keyboardFocus) },
         bluetooth: { title: ColorSchemes.translate("common.bluetooth"), glyph: settings.icons.bluetooth,
             detail: bluetooth?.connected[0] || powerState(bluetooth?.radioOn ?? false),
             active: bluetooth?.radioOn ?? false, action: keyboardFocus => popup.openPage("bluetooth", keyboardFocus) },
@@ -1466,6 +1487,8 @@ Item {
 
         function openPage(next: string, keyboardFocus: bool) {
             page = next
+            if (next !== "wifi")
+                center.wifiPasswordSsid = ""
             if (!mainPage)
                 view?.backButton.forceActiveFocus(keyboardFocus ? Qt.TabFocusReason : Qt.OtherFocusReason)
             if (next === "projection" || displayPage)
@@ -2199,7 +2222,7 @@ Item {
                                     : wifi.connecting ? center.tr("wifiConnecting").arg(wifi.connectingTo)
                                     : wifi.scanning ? center.tr("wifiScanning") : center.tr("wifiEmpty")
                             }
-                            ListView {
+                             ListView {
                                 id: networks
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Math.min(contentHeight, 248)
@@ -2218,7 +2241,8 @@ Item {
                                     required property bool known
                                     required property bool connected
                                     required property bool autoConnect
-                                    readonly property bool needsWindows: hidden || (secured && !known)
+                                     readonly property bool needsWindows: hidden || (secured && !known)
+                                     readonly property bool needsPassword: secured && !known && !hidden
 
                                     width: ListView.view.width - 8
                                     text: hidden ? center.tr("wifiHidden") : ssid
@@ -2227,23 +2251,72 @@ Item {
                                         + ColorSchemes.translate("format.percent").arg(quality)
                                     glyph: secured ? "\ue1d9" : center.settings.icons.wifi
                                     selected: connected
-                                    enabled: !wifi.connecting && !connected
-                                    Accessible.description: center.tr(needsWindows ? "wifiWindowsHint" : "wifiConnect")
+                                     enabled: !wifi.connecting
+                                     Accessible.description: center.tr(connected ? "wifiDisconnect"
+                                         : needsPassword ? "wifiPassword" : needsWindows ? "wifiWindowsHint" : "wifiConnect")
                                     onActiveFocusChanged: {
                                         if (activeFocus)
                                             networks.positionViewAtIndex(index, ListView.Contain)
                                     }
                                     required property int index
                                     onClicked: {
-                                        if (needsWindows)
-                                            center.openWindowsNetworks()
+                                         if (connected)
+                                             wifi.disconnectNetwork()
+                                         else if (needsPassword)
+                                             center.beginWifiPassword(ssid)
+                                         else if (needsWindows)
+                                             center.openWindowsNetworks()
                                         else
                                             wifi.connectTo(ssid, "", known && autoConnect)
                                     }
-                                }
-                            }
-                            DetailRow {
-                                visible: wifi.error === "accessDenied"
+                                 }
+                             }
+                             ColumnLayout {
+                                 visible: center.wifiPasswordSsid !== ""
+                                 Layout.fillWidth: true
+                                 spacing: 5
+
+                                 TextField {
+                                     id: wifiPasswordField
+                                     Layout.fillWidth: true
+                                     implicitHeight: 38
+                                     leftPadding: 11
+                                     rightPadding: 11
+                                     maximumLength: 256
+                                     font: center.settings.popupFont
+                                     color: center.settings.popupTextColor
+                                     placeholderText: center.tr("wifiPassword")
+                                     placeholderTextColor: center.settings.popupSecondaryTextColor
+                                     echoMode: TextInput.Password
+                                     text: center.wifiPassword
+                                     selectByMouse: true
+                                     Accessible.name: center.tr("wifiPassword")
+                                     onTextChanged: center.wifiPassword = text
+                                     onAccepted: center.connectWifiPassword()
+                                     background: Rectangle {
+                                         radius: 11
+                                         color: center.settings.popupCardColor
+                                         border.width: wifiPasswordField.activeFocus ? 1 : 0
+                                         border.color: center.settings.accentColor
+                                     }
+                                 }
+                                 RowLayout {
+                                     Layout.fillWidth: true
+                                     ToneButton {
+                                         settings: center.settings
+                                         text: center.tr("wifiConnect")
+                                         enabled: wifiPasswordField.text !== "" && !wifi.connecting
+                                         onClicked: center.connectWifiPassword()
+                                     }
+                                     ToneButton {
+                                         settings: center.settings
+                                         text: ColorSchemes.translate("common.cancel")
+                                         onClicked: center.wifiPasswordSsid = ""
+                                     }
+                                 }
+                             }
+                             DetailRow {
+                                 visible: wifi.error === "accessDenied"
                                 text: center.tr("locationSettings")
                                 glyph: "\ue0c8"
                                 onClicked: center.openUrl("ms-settings:privacy-location")
